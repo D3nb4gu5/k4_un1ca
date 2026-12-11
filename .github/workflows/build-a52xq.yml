@@ -73,7 +73,7 @@ jobs:
           mkdir -p external/apktool/brut.apktool/apktool-cli/build/libs
           gh release download v2.11.1 -R iBotPeaches/Apktool -p "apktool_2.11.1.jar" -O external/apktool/brut.apktool/apktool-cli/build/libs/apktool-cli.jar
           sed -i 's|./gradlew build shadowJar|true|g' external/make.sh
-          ./scripts/build_dependencies.sh
+          for i in 1 2 3 4 5; do ./scripts/build_dependencies.sh && break || sleep 15; done
 
       - name: Download stock firmwares
         uses: nick-fields/retry@v4
