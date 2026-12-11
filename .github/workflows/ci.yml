@@ -62,7 +62,6 @@ jobs:
       fail-fast: false
       matrix:
         target: ${{ fromJSON(needs.generate-matrix.outputs.matrix) }}
-
     steps:
       - name: Checkout repo
         uses: actions/checkout@v7
