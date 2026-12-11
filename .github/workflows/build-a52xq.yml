@@ -66,6 +66,8 @@ jobs:
           echo "$TOOLS_DIR/bin" >> "$GITHUB_PATH"
 
       - name: Build dependencies
+        env:
+         GH_TOKEN: ${{ github.token }}
         run: |
           gh api repos/kusti420/k4_un1ca/contents/external/make.sh?ref=seventeen -H "Accept: application/vnd.github.raw" > external/make.sh
           mkdir -p external/apktool/brut.apktool/apktool-cli/build/libs
