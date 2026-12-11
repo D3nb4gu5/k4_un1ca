@@ -1,6 +1,10 @@
 name: Build UN1CA A52 5G
 
 on:
+  push:
+    branches:
+      - seventeen-s26u
+
   workflow_dispatch:
 
 jobs:
@@ -84,10 +88,11 @@ jobs:
         run: ./scripts/make_rom.sh
 
       - name: Upload ROM to GoFile
+
         run: |
           ZIP_FILE=$(find out -maxdepth 1 -name "*.zip" | head -n 1)
           echo "Uploading $ZIP_FILE to GoFile..."
-          SERVER=$(curl -s https://gofile.io | jq -r '.data.servers[0].name')
+          SERVER=$(curl -s https://api.gofile.io/servers | jq -r '.data.servers[0].name')
           RESPONSE=$(curl -s -F "file=@${ZIP_FILE}" "https://${SERVER}.gofile.io/contents/uploadfile")
           DOWNLOAD_LINK=$(echo "$RESPONSE" | jq -r '.data.downloadPage')
           echo "=========================================="
