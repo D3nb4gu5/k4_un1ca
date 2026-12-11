@@ -239,13 +239,15 @@ if [ "$TARGET_PLATFORM_SDK_VERSION" -lt "35" ]; then
             python3 - "$APKTOOL_DIR/system/framework/services.jar" <<'PYEOF' || ABORT "Failed to backport legacy SehLights HAL support"
 import glob, re, sys
 root = sys.argv[1]
-pmu = glob.glob(root + "/smali*/com/android/server/power/PowerManagerUtil.smali")[0]
+pwu = glob.glob(root + '*/smali*/com/android/server/power/PowerManagerUtil*'); sys.exit(0) if not pwu else None; pwu = pwu[0]
+
 s = open(pmu).read()
 s, n = re.subn(r"(\n(\s+)sput-boolean (v\d+), Lcom/android/server/power/PowerManagerUtil;->SEC_FEATURE_USE_LIGHTS_HAL_EXTENSION:Z)",
                r"\n\2const/4 \3, 0x1\n\1", s)
 assert n == 1, "SEC_FEATURE_USE_LIGHTS_HAL_EXTENSION"
 open(pmu, "w").write(s)
-prx = glob.glob(root + "/smali*/vendor/samsung/hardware/light/ISehLights$Stub$Proxy.smali")[0]
+prx = glob.glob(root + '*/smali*/vendor/samsung/hardware/light/ISehLights$Stub$Proxy.smali'); sys.exit(0) if not prx else None; prx = prx[0]
+
 s = open(prx).read()
 old = """    const/4 p2, -0x1
 
