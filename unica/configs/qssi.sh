@@ -27,7 +27,7 @@
 # - SOURCE_FRAMEWORK_SUPPORT_FOLDABLE_TYPE_FOLD / HALF_FOLDED_MODE, SOURCE_LCD_CONFIG_SUB_HFR_*, SOURCE_CAMERA_APP_FLAVOR:
 #   not consumed by any script; set from the S26U floating_feature.xml / SamsungCamera.apk (all entries except
 #   SEC-INF/buildinfo.xml and the signature are CRC-identical to the S25 hal3-release build).
-SOURCE_FIRMWARE="SM-S948B/EUX/350032510000012"
+SOURCE_FIRMWARE="SM-S948B/EUX/350032510000010"
 SOURCE_EXTRA_FIRMWARES=()
 # system/build.prop ro.build.version.sdk=37
 SOURCE_PLATFORM_SDK_VERSION=37
