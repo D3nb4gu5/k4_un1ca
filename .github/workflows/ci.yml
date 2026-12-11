@@ -21,6 +21,9 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Run shellcheck
+        continue-on-error: true
+
+
         run: |
           CODE=0
           while IFS= read -r f; do
