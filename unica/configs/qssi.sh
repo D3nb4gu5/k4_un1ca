@@ -28,7 +28,6 @@
 #   not consumed by any script; set from the S26U floating_feature.xml / SamsungCamera.apk (all entries except
 #   SEC-INF/buildinfo.xml and the signature are CRC-identical to the S25 hal3-release build).
 SOURCE_FIRMWARE="SM-S948B/EUX/350032510000018"
-"
 SOURCE_EXTRA_FIRMWARES=()
 # system/build.prop ro.build.version.sdk=37
 SOURCE_PLATFORM_SDK_VERSION=37
