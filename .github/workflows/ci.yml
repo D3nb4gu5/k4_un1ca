@@ -22,8 +22,6 @@ jobs:
 
       - name: Run shellcheck
         continue-on-error: true
-
-
         run: |
           CODE=0
           while IFS= read -r f; do
@@ -48,7 +46,7 @@ jobs:
       - name: Generate CI matrix
         id: generate-matrix
         run: |
-          matrix='["a52xq"]'
+          matrix='["a52xq"]
           echo "$matrix"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
@@ -62,6 +60,7 @@ jobs:
       fail-fast: false
       matrix:
         target: ${{ fromJSON(needs.generate-matrix.outputs.matrix) }}
+
     steps:
       - name: Checkout repo
         uses: actions/checkout@v7
@@ -121,16 +120,14 @@ jobs:
           sed -e "/Automatically/d" -e "s/\"//g" "$OUT_DIR/config.sh" >> "$GITHUB_ENV"
           echo "$TOOLS_DIR/bin" >> "$GITHUB_PATH"
 
+
        - name: Build dependencies
-         run: |
-          
+        run: |
           git show origin/seventeen:external/make.sh > external/make.sh
           mkdir -p external/apktool/brut.apktool/apktool-cli/build/libs
           gh release download v2.11.1 -R iBotPeaches/Apktool -p "apktool_2.11.1.jar" -O external/apktool/brut.apktool/apktool-cli/build/libs/apktool-cli.jar
           sed -i 's|./gradlew build shadowJar|true|g' external/make.sh
           ./scripts/build_dependencies.sh
-
-          
 
 
       - name: Download stock firmwares
