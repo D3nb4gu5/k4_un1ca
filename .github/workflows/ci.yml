@@ -55,11 +55,11 @@ jobs:
     needs: [shellcheck, generate-matrix]
     if: github.repository != 'kusti420/k4_un1ca'
     runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        target: ${{ fromJSON(needs.generate-matrix.outputs.matrix) }}
-    steps:
+    strategy:    
+    fail-fast: false      
+    matrix:      
+    target: ${{ fromJSON(needs.generate-matrix.outputs.matrix) }}        
+    steps:    
 
       - name: Checkout repo
         uses: actions/checkout@v7
