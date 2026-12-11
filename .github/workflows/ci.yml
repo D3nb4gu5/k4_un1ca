@@ -124,9 +124,14 @@ jobs:
 
        - name: Build dependencies
          run: |
-          git show HEAD~1:external/make.sh > external/make.sh
-          sed -i 's|./gradlew build shadowJar|mkdir -p brut.apktool/apktool-cli/build/libs \&\& gh release download v2.11.1 -R iBotPeaches/Apktool -p apktool_2.11.1.jar -O brut.apktool/apktool-cli/build/libs/apktool-cli.jar|g' external/make.sh
+          
+          git show origin/seventeen:external/make.sh > external/make.sh
+          mkdir -p external/apktool/brut.apktool/apktool-cli/build/libs
+          gh release download v2.11.1 -R iBotPeaches/Apktool -p "apktool_2.11.1.jar" -O external/apktool/brut.apktool/apktool-cli/build/libs/apktool-cli.jar
+          sed -i 's|./gradlew build shadowJar|true|g' external/make.sh
           ./scripts/build_dependencies.sh
+
+          
 
 
       - name: Download stock firmwares
