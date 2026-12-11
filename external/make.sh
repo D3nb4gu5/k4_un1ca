@@ -191,13 +191,9 @@ if $ANDROID_TOOLS; then
     BUILD "android-tools" "$SRC_DIR/external/android-tools" "${ANDROID_TOOLS_CMDS[@]}"
 fi
 if $APKTOOL; then
-    APKTOOL_CMDS=(
-        "git reset --hard"
-        "git apply \"$SRC_DIR/external/patches/apktool/0001-feat-support-aapt-optimization.patch\""
-        "./gradlew build shadowJar"
-        "cp -a \"scripts/linux/apktool\" \"$TOOLS_DIR/bin\""
-        "cp -a \"brut.apktool/apktool-cli/build/libs/apktool-cli.jar\" \"$TOOLS_DIR/bin/apktool.jar\""
-    )
+    APKTOOL_CMDS=(                "cp -a \"scripts/linux/apktool\" \"$TOOLS_DIR/bin\""
+        "gh release download v2.11.1 -R iBotPeaches/Apktool -p 'apktool_2.11.1.jar' -O \"$TOOLS_DIR/bin/apktool.jar\""
+
 
     BUILD "apktool" "$SRC_DIR/external/apktool" "${APKTOOL_CMDS[@]}"
 fi
