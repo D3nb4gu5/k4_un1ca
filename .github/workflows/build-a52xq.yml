@@ -1,0 +1,95 @@
+name: Build UN1CA A52 5G
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-a52xq:
+    name: Build ROM (a52xq)
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v5
+        with:
+          submodules: 'recursive'
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force
+          sudo docker builder prune -a
+
+      - name: Free disk space (2)
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: true
+
+      - name: Set up build environment
+        run: |
+          sudo apt update
+          DEBIAN_FRONTEND=noninteractive sudo apt install -yq \
+            attr ccache clang ffmpeg libbrotli-dev libbz2-dev \
+            libgtest-dev libprotobuf-dev libunwind-dev libpcre2-dev \
+            libzstd-dev lld protobuf-compiler webp
+          sudo modprobe erofs f2fs
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@https://github.com"
+          echo -n "${{ secrets.PLATFORM_KEY_PK8 }}" | base64 --decode > security/un1ca_platform.pk8
+          echo -n "${{ secrets.PLATFORM_KEY_PEM }}" | base64 --decode > security/un1ca_platform.x509.pem
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Generate build config
+        run: |
+          source ./buildenv.sh a52xq
+          {
+            echo "DEBUG=$DEBUG"
+            echo "SRC_DIR=$SRC_DIR"
+            echo "OUT_DIR=$OUT_DIR"
+            echo "ODIN_DIR=$ODIN_DIR"
+            echo "FW_DIR=$FW_DIR"
+            echo "TOOLS_DIR=$TOOLS_DIR"
+            echo "APKTOOL_DIR=$APKTOOL_DIR"
+            echo "WORK_DIR=$WORK_DIR"
+            echo "TMP_DIR=$TMP_DIR"
+          } >> "$GITHUB_ENV"
+          sed -i "/Automatically/d" -e "s/\r//g" "$OUT_DIR/config.sh" >> "$GITHUB_ENV"
+          echo "$TOOLS_DIR/bin" >> "$GITHUB_PATH"
+
+      - name: Build dependencies
+        run: |
+          git show origin/seventeen:external/make.sh > external/make.sh
+          mkdir -p external/apktool/brut.apktool/apktool-cli/build/libs
+          gh release download v2.11.1 -R iBotPeaches/Apktool -p "apktool_2.11.1.jar" -O external/apktool/brut.apktool/apktool-cli/build/libs/apktool-cli.jar
+          sed -i 's|./gradlew build shadowJar|true|g' external/make.sh
+          ./scripts/build_dependencies.sh
+
+      - name: Download stock firmwares
+        uses: nick-fields/retry@v4
+        with:
+          timeout_minutes: 60
+          max_attempts: 3
+          retry_on: error
+          command: ./scripts/download_fw.sh
+
+      - name: Extract stock firmwares
+        run: ./scripts/extract_fw.sh
+
+      - name: Build ROM
+        run: ./scripts/make_rom.sh
+
+      - name: Upload ROM to GoFile
+        run: |
+          ZIP_FILE=$(find out -maxdepth 1 -name "*.zip" | head -n 1)
+          echo "Uploading $ZIP_FILE to GoFile..."
+          SERVER=$(curl -s https://gofile.io | jq -r '.data.servers[0].name')
+          RESPONSE=$(curl -s -F "file=@${ZIP_FILE}" "https://${SERVER}.gofile.io/contents/uploadfile")
+          DOWNLOAD_LINK=$(echo "$RESPONSE" | jq -r '.data.downloadPage')
+          echo "=========================================="
+          echo "LINK DOWNLOAD ROM: $DOWNLOAD_LINK"
+          echo "=========================================="
