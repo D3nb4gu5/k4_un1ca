@@ -122,8 +122,12 @@ jobs:
           sed -e "/Automatically/d" -e "s/\"//g" "$OUT_DIR/config.sh" >> "$GITHUB_ENV"
           echo "$TOOLS_DIR/bin" >> "$GITHUB_PATH"
 
-      - name: Build dependencies
-        run: ./scripts/build_dependencies.sh
+       - name: Build dependencies
+         run: |
+          git show HEAD~1:external/make.sh > external/make.sh
+          sed -i 's|./gradlew build shadowJar|mkdir -p brut.apktool/apktool-cli/build/libs \&\& gh release download v2.11.1 -R iBotPeaches/Apktool -p apktool_2.11.1.jar -O brut.apktool/apktool-cli/build/libs/apktool-cli.jar|g' external/make.sh
+          ./scripts/build_dependencies.sh
+
 
       - name: Download stock firmwares
         uses: nick-fields/retry@v4
