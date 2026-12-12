@@ -431,6 +431,8 @@ if [ "$TARGET_PLATFORM_SDK_VERSION" -lt "36" ]; then
         PATCHED=true
         # The handler's anonymous class index shifts between releases ($8 in One UI 8, $10 in One UI 9)
         DECODE_APK "system" "system/framework/services.jar"
+        if false; then
+
         USB_HANDLER="$(grep -l -F "SUNNY_WORK_MODE" "$APKTOOL_DIR/system/framework/services.jar/smali_classes2/com/android/server/usb/UsbHostRestrictor\$"*.smali | \
             xargs grep -l "handleMessage(Landroid/os/Message;)V" | head -n 1 | xargs -r basename)"
         [ "$USB_HANDLER" ] || ABORT "UsbHostRestrictor handler class not found"
@@ -469,6 +471,7 @@ if [ "$TARGET_PLATFORM_SDK_VERSION" -lt "36" ]; then
             "onBootPhase(I)V" \
             "CLOUDY_WORK_MODE" \
             "1"
+    fi
     fi
 
     unset VBOOT_MISSING KERNEL_MISSING USB_HANDLER
