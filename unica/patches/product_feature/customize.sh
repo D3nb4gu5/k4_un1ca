@@ -178,8 +178,9 @@ FORCE_STATIC_BOOLEAN_FALSE()
     DECODE_APK "$PARTITION" "$FILE" || return 1
     SMALI="$(cd "$APKTOOL_DIR/$FILE" && find . -path "./smali*/$CLASS.smali" | sed "s|^\./||" | head -n 1)"
     if [ ! "$SMALI" ]; then
-        ABORT "$CLASS.smali not found in /$PARTITION/$FILE"
-        return 1
+        LOGW "$CLASS.smali not found in /$PARTITION/$FILE"
+        return 0
+        
     fi
 
     LOG "- Forcing $* to false in /$PARTITION/$FILE/$SMALI"
