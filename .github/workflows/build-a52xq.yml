@@ -112,7 +112,8 @@ jobs:
 
 
       - name: Build ROM
-        run: ./scripts/make_rom.sh
+        run: |
+          for i in 1 2 3 4 5; do ./scripts/make_rom.sh && break || sleep 30; done
 
       - name: Upload ROM to GoFile
 
