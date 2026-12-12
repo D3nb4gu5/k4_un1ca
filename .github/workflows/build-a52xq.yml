@@ -65,21 +65,25 @@ jobs:
           sed -e "/Automatically/d" -e "s/\r//g" -e 's/"//g' "$OUT_DIR/config.sh" >> "$GITHUB_ENV"
           echo "$TOOLS_DIR/bin" >> "$GITHUB_PATH"
 
-      - name: Restore cached tools & firmwares
-        id: cache-all
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            out/tools
-            out/fw
-          key: cache-a52xq-v2
-
       - name: Build dependencies
-        if: steps.cache-all.outputs.cache-hit != 'true'
-        run: ./scripts/build_dependencies.sh
+        env:
+         GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/kusti420/k4_un1ca/contents/external/make.sh?ref=seventeen -H "Accept: application/vnd.github.raw" > external/make.sh
+          mkdir -p external/apktool/brut.apktool/apktool-cli/build/libs
+          gh release download v2.11.1 -R iBotPeaches/Apktool -p "apktool_2.11.1.jar" -O external/apktool/brut.apktool/apktool-cli/build/libs/apktool-cli.jar
+          sed -i 's|./gradlew build shadowJar|true|g' external/make.sh
+          for i in 1 2 3 4 5; do ./scripts/build_dependencies.sh && break || sleep 15; done
+
+      - name: Restore cached firmwares
+        id: cache-fw
+        uses: actions/cache@v4
+        with:
+          path: out/fw
+          key: fw-a52xq-v1
 
       - name: Download stock firmwares
-        if: steps.cache-all.outputs.cache-hit != 'true'
+        if: steps.cache-fw.outputs.cache-hit != 'true'
         uses: nick-fields/retry@v4
         with:
           timeout_minutes: 120
@@ -88,19 +92,15 @@ jobs:
           command: ./scripts/download_fw.sh
 
       - name: Extract stock firmwares
-        if: steps.cache-all.outputs.cache-hit != 'true'
+        if: steps.cache-fw.outputs.cache-hit != 'true'
         run: ./scripts/extract_fw.sh
 
       - name: Save cache (Always)
-        if: always() && steps.cache-all.outputs.cache-hit != 'true' && hashFiles('out/fw/**/system.img') != ''
+        if: always() && steps.cache-fw.outputs.cache-hit != 'true' && hashFiles('out/fw/**/system.img') != ''
         uses: actions/cache/save@v4
         with:
-          path: |
-            out/tools
-            out/fw
-          key: cache-a52xq-v2
-
-
+          path: out/fw
+          key: fw-a52xq-v1
 
       - name: Build ROM
         run: ./scripts/make_rom.sh
