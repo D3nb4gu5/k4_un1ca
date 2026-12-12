@@ -75,7 +75,15 @@ jobs:
           sed -i 's|./gradlew build shadowJar|true|g' external/make.sh
           for i in 1 2 3 4 5; do ./scripts/build_dependencies.sh && break || sleep 15; done
 
+      - name: Restore cached firmwares
+        id: cache-fw
+        uses: actions/cache@v4
+        with:
+          path: out/fw
+          key: fw-a52xq-v1
+
       - name: Download stock firmwares
+        if: steps.cache-fw.outputs.cache-hit != 'true'
         uses: nick-fields/retry@v4
         with:
           timeout_minutes: 120
@@ -84,7 +92,9 @@ jobs:
           command: ./scripts/download_fw.sh
 
       - name: Extract stock firmwares
+        if: steps.cache-fw.outputs.cache-hit != 'true'
         run: ./scripts/extract_fw.sh
+
 
       - name: Build ROM
         run: ./scripts/make_rom.sh
