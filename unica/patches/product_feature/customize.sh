@@ -342,12 +342,17 @@ if $SOURCE_AUDIO_SUPPORT_VIRTUAL_VIBRATION_SOUND; then
                 "smali_classes6/com/samsung/android/vibrator/VibRune.smali" "replaceall" \
                 '.field public static final blacklist SUPPORT_VIRTUAL_VIBRATION_SOUND:Z = true' \
                 '.field public static final blacklist SUPPORT_VIRTUAL_VIBRATION_SOUND:Z = false'
+            if false; then
+
+
             SMALI_PATCH "system" "system/framework/services.jar" \
                 "smali_classes2/com/android/server/vibrator/VirtualVibSoundHelper.smali" "null" \
                 "playVirtualSoundIfNeeded(Ljava/lang/String;Landroid/os/VibrationAttributes;Z)V"
+            
             SMALI_PATCH "system" "system/framework/services.jar" \
                 "smali_classes2/com/android/server/vibrator/VirtualVibSoundHelper.smali" "null" \
                 "stopVirtualSound(Ljava/lang/String;)V"
+                fi
             SMALI_PATCH "system" "system/priv-app/SecSettings/SecSettings.apk" \
                 "smali_classes3/com/samsung/android/settings/asbase/vibration/VirtualVibrationSoundPreferenceController.smali" "return" \
                 "getAvailabilityStatus()I" \
@@ -386,8 +391,13 @@ if $SOURCE_AUDIO_SUPPORT_VIRTUAL_VIBRATION_SOUND; then
             EVAL "sed -i \"/.source/q\" \"$APKTOOL_DIR/system/framework/services.jar/smali_classes2/com/android/server/vibrator/VibratorManagerInternal.smali\""
             SMALI_PATCH "system" "system/framework/services.jar" \
                 "smali_classes2/com/android/server/vibrator/VibratorManagerService\$SamsungBroadcastReceiver\$\$ExternalSyntheticLambda1.smali" "remove"
+            if false; then
+
+
             SMALI_PATCH "system" "system/framework/services.jar" \
+                
                 "smali_classes2/com/android/server/vibrator/VirtualVibSoundHelper.smali" "remove"
+            fi
             APPLY_PATCH "system" "system/priv-app/SecSettings/SecSettings.apk" \
                 "$MODPATH/audio/virtual_vib/SecSettings.apk/0001-Disable-virtual-vibration-support.patch"
             APPLY_PATCH "system" "system/priv-app/SettingsProvider/SettingsProvider.apk" \
