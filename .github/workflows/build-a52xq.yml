@@ -117,7 +117,8 @@ jobs:
 
       - name: Upload ROM to GoFile
         run: |
-          ROM_FILE=$(find out -type f \( -name "*.zip" -o -name "*.tar*" \) | head -n 1)
+         ROM_FILE=$(find out -maxdepth 2 -not -path "out/fw/*" -type f \( -name "*.zip" -o -name "*.tar" -o -name "*.tar.md5" \) | head -n 1)
+
           if [ -z "$ROM_FILE" ]; then
             echo "Error: File ROM tidak ditemukan di folder out!"
             ls -la out/
