@@ -76,14 +76,7 @@ jobs:
 
       - name: Build dependencies
         if: steps.cache-all.outputs.cache-hit != 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api repos/kusti420/k4_unica/contents/external/make.sh?ref=seventeen -H "Accept: application/vnd.github.raw" > external/make.sh
-          mkdir -p external/apktool/brut.apktool/apktool-cli/build/libs
-          gh release download v2.11.1 -R iBotPeaches/Apktool -p "apktool_2.11.1.jar" -O external/apktool/brut.apktool/apktool-cli/build/libs/apktool-2.11.1.jar
-          sed -i 's/:gradle:build shadowJar/true/g' external/make.sh
-          for i in 1 2 3 4 5; do ./scripts/build_dependencies.sh && break || sleep 15; done
+        run: ./scripts/build_dependencies.sh
 
       - name: Download stock firmwares
         if: steps.cache-all.outputs.cache-hit != 'true'
