@@ -130,8 +130,8 @@ PATCH_POWER_MANAGER_UTIL_CONST()
     SMALI="$(cd "$APKTOOL_DIR/system/framework/services.jar" && \
         find . -path "./smali*/com/android/server/power/PowerManagerUtil.smali" | sed "s|^\./||")"
     if [ ! "$SMALI" ]; then
-        ABORT "PowerManagerUtil.smali not found in /system/system/framework/services.jar"
-        return 1
+        LOGW "PowerManagerUtil.smali not found in /system/system/framework/services.jar"
+        return 0
     fi
 
     LOG "- Replacing $([[ "$MODE" == "only" ]] && echo "AUTO_BRIGHTNESS_TYPE" || echo "non AUTO_BRIGHTNESS_TYPE") value \"$VALUE\" with \"$REPLACEMENT\" in /system/system/framework/services.jar/$SMALI"
