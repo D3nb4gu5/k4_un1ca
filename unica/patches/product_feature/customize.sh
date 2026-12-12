@@ -292,8 +292,8 @@ if $SOURCE_AUDIO_SUPPORT_VIRTUAL_VIBRATION_SOUND; then
             EVAL "sed -i \"/.source/q\" \"$APKTOOL_DIR/system/framework/services.jar/smali_classes2/com/android/server/vibrator/VibratorManagerInternal.smali\""
             SMALI_PATCH "system" "system/framework/services.jar" \
                 "smali_classes2/com/android/server/vibrator/VibratorManagerService\$SamsungBroadcastReceiver\$\$ExternalSyntheticLambda1.smali" "remove"
-            SMALI_PATCH "system" "system/framework/services.jar" \
-                "smali_classes2/com/android/server/vibrator/VirtualVibSoundHelper.smali" "remove"
+            #SMALI_PATCH "system" "system/framework/services.jar" \
+                #"smali_classes2/com/android/server/vibrator/VirtualVibSoundHelper.smali" "remove"
             APPLY_PATCH "system" "system/priv-app/SecSettings/SecSettings.apk" \
                 "$MODPATH/audio/virtual_vib/SecSettings.apk/0001-Disable-virtual-vibration-support.patch"
             APPLY_PATCH "system" "system/priv-app/SettingsProvider/SettingsProvider.apk" \
