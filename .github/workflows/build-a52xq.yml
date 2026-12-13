@@ -140,7 +140,8 @@ jobs:
                       indent = line[: len(line) - len(line.lstrip())]
                       out.append(
                           f'{indent}if [ ! -f "$OUTPUT_PATH/apktool.yml" ]; then\n'
-                          f'{indent}    LOGW "Skip build (apktool.yml missing): ${{INPUT_FILE//$WORK_DIR/}}"\n'
+                          indent + '    LOGW "Skip build (apktool.yml missing): ${INPUT_FILE//$WORK_DIR/}"\n'
+
                           f'{indent}    return 0\n'
                           f'{indent}fi\n'
                       )
