@@ -5,14 +5,17 @@ if [ ! -f "$SRC_DIR/security/${CERT_PREFIX}_platform.x509.pem" ]; then
     ABORT "File not found: security/${CERT_PREFIX}_platform.x509.pem"
 fi
 
-APPLY_PATCH "system" "system/framework/services.jar" "$MODPATH/services.jar/0001-Allow-custom-platform-signature.patch"
+# APPLY_PATCH "system" "system/framework/services.jar" "$MODPATH/services.jar/0001-Allow-custom-platform-signature.patch"
 
 CERT_SIGNATURE="$(sed "/CERTIFICATE/d" "$SRC_DIR/security/${CERT_PREFIX}_platform.x509.pem" | tr -d "\n" | base64 -d | xxd -p -c 0)"
+if false; then
 SMALI_PATCH "system" "system/framework/services.jar" \
     "smali_classes2/com/android/server/pm/ScanPackageUtils.smali" "replace" \
     'signedWithCustomSignature([Landroid/content/pm/Signature;)Z' \
     'CONFIG_CUSTOM_PLATFORM_SIGNATURE' \
     "$CERT_SIGNATURE" \
+    
     > /dev/null
+    fi
 
 unset CERT_PREFIX CERT_SIGNATURE
