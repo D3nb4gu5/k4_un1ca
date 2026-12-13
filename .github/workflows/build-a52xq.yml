@@ -1,10 +1,6 @@
 name: Build UN1CA A52 5G
 
 on:
-  push:
-    branches:
-      - seventeen-s26u
-
   workflow_dispatch:
 
 jobs:
@@ -113,49 +109,39 @@ jobs:
       - name: Skip incompatible HMA patch
         run: |
           rm -f unica/mods/hma/smali/system/framework/services.jar/0001-Introduce-HideAppListUtils.patch
-          rm -rf unica/mods/pif
 
-
-      - name: Soften ABORT and guard apktool BUILD
+      - name: Fix knoxpatch AttestationUtils path
         run: |
           python3 - <<'EOF'
           from pathlib import Path
 
-          for base in ("unica/mods", "unica/patches", "platform"):
-              base_path = Path(base)
-              if not base_path.exists():
-                  continue
-              for sh in base_path.rglob("customize.sh"):
-                  text = sh.read_text()
-                  updated = text.replace("ABORT ", "LOGW ")
-                  if updated != text:
-                      sh.write_text(updated)
-                      print(f"ABORT -> LOGW: {sh}")
+          p = Path("unica/mods/knoxpatch/customize.sh")
+          text = p.read_text()
 
-          apktool_sh = Path("scripts/apktool.sh")
-          if apktool_sh.exists():
-              lines = apktool_sh.read_text().splitlines(keepends=True)
-              out = []
-              patched = False
-              for line in lines:
-                  if not patched and "apktool b" in line:
-                      indent = line[: len(line) - len(line.lstrip())]
-                      out.append(f'{indent}if [ ! -f "$OUTPUT_PATH/apktool.yml" ]; then\n')
-                      out.append(indent + '    LOGW "Skip build (apktool.yml missing): ${INPUT_FILE//$WORK_DIR/}"\n')
-                      out.append(f'{indent}    return 0\n')
-                      out.append(f'{indent}fi\n')
+          old_block = (
+              'SMALI_PATCH "system" "system/framework/services.jar" \\\n'
+              '    "smali_classes2/com/samsung/android/security/keystore/AttestationUtils.smali" "replace" \\'
+          )
+          new_block = (
+              'DECODE_APK "system" "system/framework/services.jar"\n'
+              'ATTEST_SMALI="$(find "$APKTOOL_DIR" -path "*/services.jar/smali*/com/samsung/android/security/keystore/AttestationUtils.smali" 2>/dev/null '
+            '| sed "s|.*/services.jar/||" | head -n 1)"\n'
 
-                      patched = True
-                  out.append(line)
-              assert patched, "Baris apktool b tidak ditemukan di scripts/apktool.sh"
-              apktool_sh.write_text("".join(out))
-              print("Patched apktool b guard in scripts/apktool.sh")
+              'if [ -n "$ATTEST_SMALI" ]; then\n'
+              '    SMALI_PATCH "system" "system/framework/services.jar" \\\n'
+              '        "$ATTEST_SMALI" "replace" \\'
+          )
+
+          assert old_block in text, "Baris target tidak ditemukan"
+          start = text.index(old_block)
+          end = text.index("\n\n", start)
+          updated = text[start:end].replace(old_block, new_block, 1) + '\nelse\n    LOGW "AttestationUtils.smali not found, skipping patch"\nfi'
+          p.write_text(text[:start] + updated + text[end:])
+          print("Patched AttestationUtils.smali lookup")
           EOF
-
 
       - name: Build ROM
         run: |
-          rm -rf out/target/a52xq/apktool
           mkdir -p ~/.gradle
           python3 - <<'EOF'
           from pathlib import Path
@@ -196,49 +182,10 @@ jobs:
           sed -i 's/ABORT "No KnoxGuard service constructor/LOGW "No KnoxGuard service constructor/g' unica/mods/knoxpatch/customize.sh || true
           rm -f unica/mods/pif/services.jar/0001-Introduce-PlayIntegrityHooks.patch
           find unica/mods unica/patches -name "customize.sh" -exec sed -i 's/\bABORT\b/LOGW/g' {} + || true
-          : > unica/mods/pif/customize.sh
-          python3 - <<'EOF'
-          from pathlib import Path
-
-          for p in Path("scripts").rglob("*.sh"):
-           text = p.read_text()
-           changed = False
-           for fn in ("SMALI_PATCH", "APPLY_PATCH"):
-               if f"{fn}()" in text and f"_ORIG_{fn}()" not in text:
-                   text = text.replace(f"{fn}()", f"_ORIG_{fn}()", 1)
-                   text += f'\n{fn}() {{ (_ORIG_{fn} "$@") || echo "WARN: skip {fn} $*"; }}\n'
-                   changed = True
-           if changed:
-               p.write_text(text)
-               print(f"Wrapped patch helpers in {p}")
-          EOF
-                    python3 - <<'EOF'
-          from pathlib import Path
-
-          p = Path("scripts/apktool.sh")
-          text = p.read_text()
-          marker = 'if [ "$1" = "b" ]'
-          if marker not in text:
-              hook = (
-                  'if [ "$1" = "b" ] || [ "$1" = "build" ]; then\n'
-                  '    if [ -n "${2:-}" ] && [ ! -f "$APKTOOL_DIR/$2/apktool.yml" ] && [ ! -f "$2/apktool.yml" ]; then\n'
-                  '        echo "WARN: skip apktool build (no apktool.yml): ${2:-}"\n'
-                  '        return 0\n'
-                  '    fi\n'
-                  'fi\n'
-              )
-              text = text.replace("apktool b ", "true # apktool b ") if False else text
-              for fn in ("APKTOOL_BUILD()", "BUILD_APK()"):
-                  if fn in text:
-                      text = text.replace(fn + " {", fn + " {\n" + hook, 1)
-              p.write_text(text)
-              print("Patched scripts/apktool.sh guard")
-          EOF
-
-
 
           sed -i 's|./gradlew build|true ./gradlew build|g' scripts/build_dependencies.sh || true
-          
+          find external -name "build.gradle*" -exec sed -i 's|mavenCentral()|maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }\n        mavenCentral()|g' {} + || true
+          find external -name "settings.gradle*" -exec sed -i 's|gradlePluginPortal()|maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }|g' {} + || true
 
           for i in 1 2 3 4 5; do ./scripts/make_rom.sh && break || sleep 30; done
 
