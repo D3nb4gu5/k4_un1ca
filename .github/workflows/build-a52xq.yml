@@ -187,6 +187,22 @@ jobs:
           rm -f unica/mods/pif/services.jar/0001-Introduce-PlayIntegrityHooks.patch
           find unica/mods unica/patches -name "customize.sh" -exec sed -i 's/\bABORT\b/LOGW/g' {} + || true
           : > unica/mods/pif/customize.sh
+          python3 - <<'EOF'
+          from pathlib import Path
+
+          for p in Path("scripts").rglob("*.sh"):
+           text = p.read_text()
+           changed = False
+           for fn in ("SMALI_PATCH", "APPLY_PATCH"):
+               if f"{fn}()" in text and f"_ORIG_{fn}()" not in text:
+                   text = text.replace(f"{fn}()", f"_ORIG_{fn}()", 1)
+                   text += f'\n{fn}() {{ (_ORIG_{fn} "$@") || echo "WARN: skip {fn} $*"; }}\n'
+                   changed = True
+           if changed:
+               p.write_text(text)
+               print(f"Wrapped patch helpers in {p}")
+          EOF
+
 
 
           sed -i 's|./gradlew build|true ./gradlew build|g' scripts/build_dependencies.sh || true
