@@ -113,6 +113,8 @@ jobs:
       - name: Skip incompatible HMA patch
         run: |
           rm -f unica/mods/hma/smali/system/framework/services.jar/0001-Introduce-HideAppListUtils.patch
+          rm -rf unica/mods/pif
+
 
       - name: Soften ABORT and guard apktool BUILD
         run: |
@@ -139,9 +141,7 @@ jobs:
                   if not patched and "apktool b" in line:
                       indent = line[: len(line) - len(line.lstrip())]
                       out.append(
-                          f'{indent}if [ ! -f "$OUTPUT_PATH/apktool.yml" ]; then\n'
                           indent + '    LOGW "Skip build (apktool.yml missing): ${INPUT_FILE//$WORK_DIR/}"\n'
-
                           f'{indent}    return 0\n'
                           f'{indent}fi\n'
                       )
