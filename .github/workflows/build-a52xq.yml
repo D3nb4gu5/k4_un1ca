@@ -186,7 +186,8 @@ jobs:
           sed -i 's/ABORT "No KnoxGuard service constructor/LOGW "No KnoxGuard service constructor/g' unica/mods/knoxpatch/customize.sh || true
           rm -f unica/mods/pif/services.jar/0001-Introduce-PlayIntegrityHooks.patch
           find unica/mods unica/patches -name "customize.sh" -exec sed -i 's/\bABORT\b/LOGW/g' {} + || true
-          sed -i '/0001-Introduce-PlayIntegrityHooks\.patch/d' unica/mods/pif/customize.sh || true
+          : > unica/mods/pif/customize.sh
+
 
           sed -i 's|./gradlew build|true ./gradlew build|g' scripts/build_dependencies.sh || true
           find external -name "build.gradle*" -exec sed -i 's|mavenCentral()|maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }\n        mavenCentral()|g' {} + || true
