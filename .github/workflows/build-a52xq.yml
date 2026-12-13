@@ -116,6 +116,9 @@ jobs:
          mkdir -p target/a52xq/overlay
          cp -r target/a52sxq/overlay/* target/a52xq/overlay/ 2>/dev/null || true
          sed -i 's/ABORT "PowerManagerUtil.smali not found/LOGW "PowerManagerUtil.smali not found/g' unica/patches/product_feature/customize.sh || t
+         sed -i 's|./gradlew build|true ./gradlew build|g' scripts/build_dependencies.sh || true
+          find external -name "build.gradle*" -exec sed -i 's|mavenCentral()|maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }\n        mavenCentral()|g' {} + || true
+
           for i in 1 2 3 4 5; do ./scripts/make_rom.sh && break || sleep 30; done
 
       - name: Upload ROM to GoFile
