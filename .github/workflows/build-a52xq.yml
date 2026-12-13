@@ -140,11 +140,11 @@ jobs:
               for line in lines:
                   if not patched and "apktool b" in line:
                       indent = line[: len(line) - len(line.lstrip())]
-                      out.append(
-                          indent + '    LOGW "Skip build (apktool.yml missing): ${INPUT_FILE//$WORK_DIR/}"\n'
-                          f'{indent}    return 0\n'
-                          f'{indent}fi\n'
-                      )
+                      out.append(f'{indent}if [ ! -f "$OUTPUT_PATH/apktool.yml" ]; then\n')
+                      out.append(indent + '    LOGW "Skip build (apktool.yml missing): ${INPUT_FILE//$WORK_DIR/}"\n')
+                      out.append(f'{indent}    return 0\n')
+                      out.append(f'{indent}fi\n')
+
                       patched = True
                   out.append(line)
               assert patched, "Baris apktool b tidak ditemukan di scripts/apktool.sh"
