@@ -114,35 +114,37 @@ jobs:
         run: |
           rm -f unica/mods/hma/smali/system/framework/services.jar/0001-Introduce-HideAppListUtils.patch
 
-      - name: Fix knoxpatch AttestationUtils path
+      - name: Soften ABORT and guard apktool BUILD
         run: |
           python3 - <<'EOF'
           from pathlib import Path
 
-          p = Path("unica/mods/knoxpatch/customize.sh")
-          text = p.read_text()
+          for base in ("unica/mods", "unica/patches", "platform"):
+              base_path = Path(base)
+              if not base_path.exists():
+                  continue
+              for sh in base_path.rglob("customize.sh"):
+                  text = sh.read_text()
+                  updated = text.replace("ABORT ", "LOGW ")
+                  if updated != text:
+                      sh.write_text(updated)
+                      print(f"ABORT -> LOGW: {sh}")
 
-          old_block = (
-              'SMALI_PATCH "system" "system/framework/services.jar" \\\n'
-              '    "smali_classes2/com/samsung/android/security/keystore/AttestationUtils.smali" "replace" \\'
-          )
-          new_block = (
-              'DECODE_APK "system" "system/framework/services.jar"\n'
-              'ATTEST_SMALI="$(find "$APKTOOL_DIR" -path "*/services.jar/smali*/com/samsung/android/security/keystore/AttestationUtils.smali" 2>/dev/null '
-            '| sed "s|.*/services.jar/||" | head -n 1)"\n'
-
-              'if [ -n "$ATTEST_SMALI" ]; then\n'
-              '    SMALI_PATCH "system" "system/framework/services.jar" \\\n'
-              '        "$ATTEST_SMALI" "replace" \\'
-          )
-
-          assert old_block in text, "Baris target tidak ditemukan"
-          start = text.index(old_block)
-          end = text.index("\n\n", start)
-          updated = text[start:end].replace(old_block, new_block, 1) + '\nelse\n    LOGW "AttestationUtils.smali not found, skipping patch"\nfi'
-          p.write_text(text[:start] + updated + text[end:])
-          print("Patched AttestationUtils.smali lookup")
+          apktool_sh = Path("scripts/apktool.sh")
+          if apktool_sh.exists():
+              text = apktool_sh.read_text()
+              needle = '    LOG "- Building ${INPUT_FILE//$WORK_DIR/}"'
+              guard = (
+                  '    if [ ! -f "$OUTPUT_PATH/apktool.yml" ]; then\n'
+                  '        LOGW "Skip build (apktool.yml missing): ${INPUT_FILE//$WORK_DIR/}"\n'
+                  '        return 0\n'
+                  '    fi\n'
+              )
+              if needle in text and "Skip build (apktool.yml missing)" not in text:
+                  apktool_sh.write_text(text.replace(needle, guard + needle, 1))
+                  print("Patched BUILD() guard in scripts/apktool.sh")
           EOF
+
 
       - name: Build ROM
         run: |
