@@ -202,6 +202,28 @@ jobs:
                p.write_text(text)
                print(f"Wrapped patch helpers in {p}")
           EOF
+                    python3 - <<'EOF'
+          from pathlib import Path
+
+          p = Path("scripts/apktool.sh")
+          text = p.read_text()
+          marker = 'if [ "$1" = "b" ]'
+          if marker not in text:
+              hook = (
+                  'if [ "$1" = "b" ] || [ "$1" = "build" ]; then\n'
+                  '    if [ -n "${2:-}" ] && [ ! -f "$APKTOOL_DIR/$2/apktool.yml" ] && [ ! -f "$2/apktool.yml" ]; then\n'
+                  '        echo "WARN: skip apktool build (no apktool.yml): ${2:-}"\n'
+                  '        return 0\n'
+                  '    fi\n'
+                  'fi\n'
+              )
+              text = text.replace("apktool b ", "true # apktool b ") if False else text
+              for fn in ("APKTOOL_BUILD()", "BUILD_APK()"):
+                  if fn in text:
+                      text = text.replace(fn + " {", fn + " {\n" + hook, 1)
+              p.write_text(text)
+              print("Patched scripts/apktool.sh guard")
+          EOF
 
 
 
