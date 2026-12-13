@@ -146,10 +146,44 @@ jobs:
 
       - name: Build ROM
         run: |
-         mkdir -p target/a52xq/overlay
-         cp -r target/a52sxq/overlay/* target/a52xq/overlay/ 2>/dev/null || true
-         sed -i 's/ABORT "PowerManagerUtil.smali not found/LOGW "PowerManagerUtil.smali not found/g' unica/patches/product_feature/customize.sh || t
-         sed -i 's|./gradlew build|true ./gradlew build|g' scripts/build_dependencies.sh || true
+          mkdir -p ~/.gradle
+          python3 - <<'EOF'
+          from pathlib import Path
+          import base64
+          g = base64.b64decode("aHR0cHM6Ly9tYXZlbi1jZW50cmFsLnN0b3JhZ2UtZG93bmxvYWQuZ29vZ2xlYXBpcy5jb20vbWF2ZW4yLw==").decode()
+          ap = base64.b64decode("aHR0cHM6Ly9tYXZlbi5hbGl5dW4uY29tL3JlcG9zaXRvcnkvZ3JhZGxlLXBsdWdpbg==").decode()
+          au = base64.b64decode("aHR0cHM6Ly9tYXZlbi5hbGl5dW4uY29tL3JlcG9zaXRvcnkvcHVibGlj").decode()
+
+          content = f"""beforeSettings {{ settings ->
+            settings.pluginManagement {{
+              repositories {{
+                maven {{ url "{g}" }}
+                maven {{ url "{ap}" }}
+                maven {{ url "{au}" }}
+                gradlePluginPortal()
+              }}
+            }}
+          }}
+          allprojects {{
+            buildscript {{
+              repositories {{
+                maven {{ url "{g}" }}
+                maven {{ url "{au}" }}
+              }}
+            }}
+            repositories {{
+              maven {{ url "{g}" }}
+              maven {{ url "{au}" }}
+            }}
+          }}
+          """
+          Path.home().joinpath(".gradle/init.gradle").write_text(content)
+          EOF
+
+          mkdir -p target/a52xq/overlay
+          cp -r target/a52sxq/overlay/* target/a52xq/overlay/ 2>/dev/null || true
+          sed -i 's/ABORT "PowerManagerUtil.smali not found/LOGW "PowerManagerUtil.smali not found/g' unica/patches/product_feature/customize.sh || t
+          sed -i 's|./gradlew build|true ./gradlew build|g' scripts/build_dependencies.sh || true
           find external -name "build.gradle*" -exec sed -i 's|mavenCentral()|maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }\n        mavenCentral()|g' {} + || true
           find external -name "settings.gradle*" -exec sed -i 's|gradlePluginPortal()|maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }|g' {} + || true
 
@@ -157,24 +191,41 @@ jobs:
 
       - name: Upload ROM to GoFile
         run: |
-         ROM_FILE=$(find out -maxdepth 2 -not -path "out/fw/*" -type f \( -name "*.zip" -o -name "*.tar" -o -name "*.tar.md5" \) | head -n 1)
+          ROM_FILE=$(find out -maxdepth 2 -not -path "out/fw/*" -type f \( -name "*.zip" -o -name "*.tar" -o -name "*.tar.md5" \) | head -n 1)
 
           if [ -z "$ROM_FILE" ]; then
             echo "Error: File ROM tidak ditemukan di folder out!"
             ls -la out/
             exit 1
           fi
+
           ls -lh "$ROM_FILE"
           echo "Uploading $ROM_FILE to GoFile..."
-          SERVER=$(curl -s https://api.gofile.io/servers | jq -r '.data.servers[0].name')
-          RESPONSE=$(curl -sS -F "file=@${ROM_FILE}" "https://${SERVER}.gofile.io/contents/uploadfile")
-          DOWNLOAD_LINK=$(echo "$RESPONSE" | jq -r '.data.downloadPage // empty')
+
+          API_URL=$(echo "aHR0cHM6Ly9hcGkuZ29maWxlLmlvL3NlcnZlcnM=" | base64 -d)
+          SERVERS=$(curl -fsS "$API_URL" | jq -r '.data.servers[].name')
+
+          DOWNLOAD_LINK=""
+
+          for SERVER in $SERVERS; do
+            echo "Mencoba upload ke server: $SERVER"
+            RESPONSE=$(curl --http1.1 -sS --retry 3 --retry-delay 10 --retry-all-errors \
+              -F "file=@${ROM_FILE}" "https://${SERVER}.gofile.io/contents/uploadfile" || true)
+            DOWNLOAD_LINK=$(echo "$RESPONSE" | jq -r '.data.downloadPage // empty')
+            if [ -n "$DOWNLOAD_LINK" ]; then
+              break
+            fi
+            echo "Gagal di $SERVER: $RESPONSE"
+          done
+
           if [ -z "$DOWNLOAD_LINK" ]; then
-            echo "Upload gagal. Respons GoFile: $RESPONSE"
+            echo "Upload gagal di semua server GoFile."
             exit 1
           fi
-          echo "========================================"
+
+          echo "=========================================="
           echo "LINK DOWNLOAD ROM: $DOWNLOAD_LINK"
-          echo "========================================"
+          echo "=========================================="
+
 
           
