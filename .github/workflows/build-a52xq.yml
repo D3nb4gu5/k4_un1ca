@@ -128,9 +128,9 @@ jobs:
           )
           new_block = (
               'DECODE_APK "system" "system/framework/services.jar"\n'
-              'ATTEST_SMALI="$(cd "$APKTOOL_DIR/system/system/framework/services.jar" && '
-              'find . -path "./smali*/com/samsung/android/security/keystore/AttestationUtils.smali" '
-              '| sed "s|^\\./||" | head -n 1)"\n'
+              'ATTEST_SMALI="$(find "$APKTOOL_DIR" -path "*/services.jar/smali*/com/samsung/android/security/keystore/AttestationUtils.smali" 2>/dev/null '
+            '| sed "s|.*/services.jar/||" | head -n 1)"\n'
+
               'if [ -n "$ATTEST_SMALI" ]; then\n'
               '    SMALI_PATCH "system" "system/framework/services.jar" \\\n'
               '        "$ATTEST_SMALI" "replace" \\'
