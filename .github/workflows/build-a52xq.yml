@@ -132,17 +132,23 @@ jobs:
 
           apktool_sh = Path("scripts/apktool.sh")
           if apktool_sh.exists():
-              text = apktool_sh.read_text()
-              needle = '    LOG "- Building ${INPUT_FILE//$WORK_DIR/}"'
-              guard = (
-                  '    if [ ! -f "$OUTPUT_PATH/apktool.yml" ]; then\n'
-                  '        LOGW "Skip build (apktool.yml missing): ${INPUT_FILE//$WORK_DIR/}"\n'
-                  '        return 0\n'
-                  '    fi\n'
-              )
-              if needle in text and "Skip build (apktool.yml missing)" not in text:
-                  apktool_sh.write_text(text.replace(needle, guard + needle, 1))
-                  print("Patched BUILD() guard in scripts/apktool.sh")
+              lines = apktool_sh.read_text().splitlines(keepends=True)
+              out = []
+              patched = False
+              for line in lines:
+                  if not patched and "apktool b" in line:
+                      indent = line[: len(line) - len(line.lstrip())]
+                      out.append(
+                          f'{indent}if [ ! -f "$OUTPUT_PATH/apktool.yml" ]; then\n'
+                          f'{indent}    LOGW "Skip build (apktool.yml missing): ${{INPUT_FILE//$WORK_DIR/}}"\n'
+                          f'{indent}    return 0\n'
+                          f'{indent}fi\n'
+                      )
+                      patched = True
+                  out.append(line)
+              assert patched, "Baris apktool b tidak ditemukan di scripts/apktool.sh"
+              apktool_sh.write_text("".join(out))
+              print("Patched apktool b guard in scripts/apktool.sh")
           EOF
 
 
