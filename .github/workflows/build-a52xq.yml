@@ -109,6 +109,10 @@ jobs:
         with:
           path: fw-cache.tar.zst
           key: fw-a52xq-zst-v1
+          
+      - name: Skip incompatible HMA patch
+        run: |
+          rm -f unica/mods/hma/smali/system/framework/services.jar/0001-Introduce-HideAppListUtils.patch
 
 
       - name: Build ROM
@@ -133,8 +137,15 @@ jobs:
           fi
           ls -lh "$ROM_FILE"
           echo "Uploading $ROM_FILE to GoFile..."
-          RESPONSE=$(curl -s -F "file=@${ROM_FILE}" "https://upload.gofile.io/uploadfile")
-          DOWNLOAD_LINK=$(echo "$RESPONSE" | jq -r '.data.downloadPage')
-          echo "=========================================="
+          SERVER=$(curl -s https://api.gofile.io/servers | jq -r '.data.servers[0].name')
+          RESPONSE=$(curl -sS -F "file=@${ROM_FILE}" "https://${SERVER}.gofile.io/contents/uploadfile")
+          DOWNLOAD_LINK=$(echo "$RESPONSE" | jq -r '.data.downloadPage // empty')
+          if [ -z "$DOWNLOAD_LINK" ]; then
+            echo "Upload gagal. Respons GoFile: $RESPONSE"
+            exit 1
+          fi
+          echo "========================================"
           echo "LINK DOWNLOAD ROM: $DOWNLOAD_LINK"
-          echo "=========================================="
+          echo "========================================"
+
+          
