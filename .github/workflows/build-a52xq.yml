@@ -146,6 +146,7 @@ jobs:
 
       - name: Build ROM
         run: |
+          rm -rf out/target/a52xq/apktool
           mkdir -p ~/.gradle
           python3 - <<'EOF'
           from pathlib import Path
