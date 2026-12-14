@@ -2,6 +2,8 @@ name: Build UN1CA A52 5G
 
 on:
   workflow_dispatch:
+permissions:
+  contents: write
 
 jobs:
   build-a52xq:
@@ -183,32 +185,20 @@ jobs:
           sed -i 's/ -srp//g' scripts/apktool.sh
           export ALLOW_NO_PROFMAN=true
           ./scripts/make_rom.sh
-        
-
-
-      - name: Upload ROM to GoFile
-        if: success()
+          
+          
+      - name: Upload ROM to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          ROM_FILE=$(find out -maxdepth 2 -not -path "out/fw/*" -type f \( -name "*.zip" -o -name "*.tar" -o -name "*.img" \) | head -n 1)
+          ROM_ZIP=$(find out -maxdepth 2 -name "*.zip" | head -n 1)
+          test -f "$ROM_ZIP"
+          BASENAME=$(basename "$ROM_ZIP")
+          mkdir -p upload_parts
+          split -b 1900M -d "$ROM_ZIP" "upload_parts/${BASENAME}.part"
+          TAG="build-$(date +%Y%m%d-%H%M%S)"
+          gh release create "$TAG" upload_parts/* \
+            --title "UN1CA Build ($TAG)" \
+            --notes "Gabungkan file di PC/Termux dengan perintah: cat ${BASENAME}.part* > ${BASENAME}"
 
-          if [ -z "$ROM_FILE" ]; then
-            echo "Error: File ROM tidak ditemukan di folder out!"
-            ls -la out/
-            exit 1
-          fi
-
-          ls -lh "$ROM_FILE"
-          echo "Uploading $ROM_FILE to GoFile..."
-
-          SERVER=$(curl -s https://api.gofile.io/servers | jq -r '.data.servers[0].name // "store1"')
-          RESPONSE=$(curl -s -F "file=@${ROM_FILE}" "https://${SERVER}.gofile.io/contents/uploadfile")
-          DOWNLOAD_LINK=$(echo "$RESPONSE" | jq -r '.data.downloadPage // empty')
-
-          if [ -z "$DOWNLOAD_LINK" ]; then
-            echo "Upload gagal ke GoFile. Respon server: $RESPONSE"
-            exit 1
-          fi
-
-          echo "=========================================="
-          echo "LINK DOWNLOAD ROM: $DOWNLOAD_LINK"
-          echo "=========================================="
+            
