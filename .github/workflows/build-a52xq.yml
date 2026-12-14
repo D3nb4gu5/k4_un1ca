@@ -184,7 +184,7 @@ jobs:
           rm -rf out/target out/work_dir
           sed -i 's/ -srp//g' scripts/apktool.sh
           export ALLOW_NO_PROFMAN=true
-          ./scripts/make_rom.sh--build-rom-zip
+          ./scripts/make_rom.sh --build-rom-zip
           
           
       - name: Upload ROM to GitHub Release
