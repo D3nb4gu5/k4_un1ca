@@ -169,59 +169,29 @@ jobs:
           p.write_text(text[:start] + updated + text[end:])
           print("Patched AttestationUtils.smali lookup")
           EOF
-
+          
       - name: Build ROM
         run: |
-          mkdir -p ~/.gradle
-          python3 - <<'EOF'
-          from pathlib import Path
-          import base64
-          g = base64.b64decode("aHR0cHM6Ly9tYXZlbi1jZW50cmFsLnN0b3JhZ2UtZG93bmxvYWQuZ29vZ2xlYXBpcy5jb20vbWF2ZW4yLw==").decode()
-          ap = base64.b64decode("aHR0cHM6Ly9tYXZlbi5hbGl5dW4uY29tL3JlcG9zaXRvcnkvZ3JhZGxlLXBsdWdpbg==").decode()
-          au = base64.b64decode("aHR0cHM6Ly9tYXZlbi5hbGl5dW4uY29tL3JlcG9zaXRvcnkvcHVibGlj").decode()
+         mkdir -p target/a52xq/overlay
+         cp -r target/a52sxq/overlay/* target/a52xq/overlay/ 2>/dev/null || true
 
-          content = f"""beforeSettings {{ settings ->
-            settings.pluginManagement {{
-              repositories {{
-                maven {{ url "{g}" }}
-                maven {{ url "{ap}" }}
-                maven {{ url "{au}" }}
-                gradlePluginPortal()
-              }}
-            }}
-          }}
-          allprojects {{
-            buildscript {{
-              repositories {{
-                maven {{ url "{g}" }}
-                maven {{ url "{au}" }}
-              }}
-            }}
-            repositories {{
-              maven {{ url "{g}" }}
-              maven {{ url "{au}" }}
-            }}
-          }}
-          """
-          Path.home().joinpath(".gradle/init.gradle").write_text(content)
-          EOF
-
-          mkdir -p target/a52xq/overlay
-          cp -r target/a52sxq/overlay/* target/a52xq/overlay/ 2>/dev/null || true
-          sed -i 's/ABORT "PowerManagerUtil.smali not found/LOGW "PowerManagerUtil.smali not found/g' unica/patches/product_feature/customize.sh || t
-          sed -i 's/ABORT "No KnoxGuard service constructor/LOGW "No KnoxGuard service constructor/g' unica/mods/knoxpatch/customize.sh || true
-          rm -f unica/mods/pif/services.jar/0001-Introduce-PlayIntegrityHooks.patch
-
-          sed -i 's|./gradlew build|true ./gradlew build|g' scripts/build_dependencies.sh || true
-          find external -name "build.gradle*" -exec sed -i 's|mavenCentral()|maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }\n        mavenCentral()|g' {} + || true
-          find external -name "settings.gradle*" -exec sed -i 's|gradlePluginPortal()|maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }|g' {} + || true
-
+         sed -i 's/ABORT "PowerManagerUtil.smali not found/LOGW "PowerManagerUtil.smali not found/g' unica/patches/product_feature/customize.sh || true
+         sed -i 's/ABORT "No KnoxGuard service constructor/LOGW "No KnoxGuard service constructor/g' unica/mods/knoxpatch/customize.sh || true
+         rm -f unica/mods/pif/services.jar/0001-Introduce-PlayIntegrityHooks.patch
+         
+         # Ubah ABORT menjadi peringatan kuning (LOGW) pada mods opsional
+         for MOD in preload bootanim bootsound callsounds monotype device_image miracle outdoor pinconfirm multiuser gamesprops tweaks settings daagent debug pif keybox hma; do
+          [ -f "unica/mods/${MOD}/customize.sh" ] && sed -i 's/ABORT "/LOGW "/g' "unica/mods/${MOD}/customize.sh"
+          done
+          
+          # Ubah ABORT menjadi peringatan kuning (LOGW) pada patches yang tidak disupport hardware a52xq
+          for PATCH in spen ese saiv legacy camera dvfs nfc bluetooth; do
+          [ -f "unica/patches/${PATCH}/customize.sh" ] && sed -i 's/ABORT "/LOGW "/g' "unica/patches/${PATCH}/customize.sh"
+          done
           export _JAVA_OPTIONS="-Xmx4g"
           rm -rf out/target out/work_dir
-          sed -i 's/ABORT "/LOGW "/g' unica/patches/legacy/customize.sh || true
-
-          
           ./scripts/make_rom.sh
+        
 
 
       - name: Upload ROM to GoFile
