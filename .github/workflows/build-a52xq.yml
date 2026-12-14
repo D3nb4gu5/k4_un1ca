@@ -96,8 +96,8 @@ jobs:
           mkdir -p external/apktool/brut.apktool/apktool-cli/build/libs
           cp "$APKTOOL_DIR/apktool.jar" external/apktool/brut.apktool/apktool-cli/build/libs/apktool-cli.jar
 
-          sed -i '/apktool/,/gradlew/ s|./gradlew build|true|g; /apktool/,/gradlew/ s|./gradlew shadowJar|true|g' scripts/build_dependencies.sh external/make.sh 2>/dev/null || true
-
+          printf '#!/bin/sh\nexit 0\n' > external/apktool/gradlew
+          chmod +x external/apktool/gradlew
           ./scripts/build_dependencies.sh
           cp "$APKTOOL_DIR/apktool.jar" external/apktool/brut.apktool/apktool-cli/build/libs/apktool-cli.jar
 
