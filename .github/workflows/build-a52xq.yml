@@ -93,6 +93,7 @@ jobs:
           
           # 3. Nonaktifkan build Gradle di external/make.sh agar tidak gagal
           if [ -f "external/make.sh" ]; then
+          sed -i 's/\r$//g' external/make.sh
           sed -i 's/^APKTOOL=true/APKTOOL=false/g' external/make.sh
           sed -i 's/^SIGNAPK=true/SIGNAPK=false/g' external/make.sh
           fi
