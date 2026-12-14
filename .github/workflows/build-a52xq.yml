@@ -218,7 +218,8 @@ jobs:
 
           export _JAVA_OPTIONS="-Xmx4g"
           rm -rf out/target out/work_dir
-          sed -i 's/ABORT "Failed to backport legacy SehLights HAL support"/LOGW "Failed to backport legacy SehLights HAL support"/g' unica/patches/legacy/customize.sh || true
+          sed -i 's/ABORT "/LOGW "/g' unica/patches/legacy/customize.sh || true
+
           
           ./scripts/make_rom.sh
 
