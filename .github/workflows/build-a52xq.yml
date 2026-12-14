@@ -187,11 +187,18 @@ jobs:
           find external -name "build.gradle*" -exec sed -i 's|mavenCentral()|maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }\n        mavenCentral()|g' {} + || true
           find external -name "settings.gradle*" -exec sed -i 's|gradlePluginPortal()|maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }|g' {} + || true
 
-          for i in 1 2 3 4 5; do ./scripts/make_rom.sh && break || sleep 30; done
+                    rm -rf out/target out/work_dir
+          for i in 1 2 3 4 5; do
+            ./scripts/make_rom.sh && break
+            echo "Percobaan ke-$i gagal, membersihkan folder kerja sementara..."
+            rm -rf out/target/a52xq/apktool out/work_dir
+            sleep 10
+          done
 
       - name: Upload ROM to GoFile
+        if: success()
         run: |
-          ROM_FILE=$(find out -maxdepth 2 -not -path "out/fw/*" -type f \( -name "*.zip" -o -name "*.tar" -o -name "*.tar.md5" \) | head -n 1)
+          ROM_FILE=$(find out -maxdepth 2 -not -path "out/fw/*" -type f \( -name "*.zip" -o -name "*.tar" -o -name "*.img" \) | head -n 1)
 
           if [ -z "$ROM_FILE" ]; then
             echo "Error: File ROM tidak ditemukan di folder out!"
@@ -202,30 +209,15 @@ jobs:
           ls -lh "$ROM_FILE"
           echo "Uploading $ROM_FILE to GoFile..."
 
-          API_URL=$(echo "aHR0cHM6Ly9hcGkuZ29maWxlLmlvL3NlcnZlcnM=" | base64 -d)
-          SERVERS=$(curl -fsS "$API_URL" | jq -r '.data.servers[].name')
-
-          DOWNLOAD_LINK=""
-
-          for SERVER in $SERVERS; do
-            echo "Mencoba upload ke server: $SERVER"
-            RESPONSE=$(curl --http1.1 -sS --retry 3 --retry-delay 10 --retry-all-errors \
-              -F "file=@${ROM_FILE}" "https://${SERVER}.gofile.io/contents/uploadfile" || true)
-            DOWNLOAD_LINK=$(echo "$RESPONSE" | jq -r '.data.downloadPage // empty')
-            if [ -n "$DOWNLOAD_LINK" ]; then
-              break
-            fi
-            echo "Gagal di $SERVER: $RESPONSE"
-          done
+          SERVER=$(curl -s https://api.gofile.io/servers | jq -r '.data.servers[0].name // "store1"')
+          RESPONSE=$(curl -s -F "file=@${ROM_FILE}" "https://${SERVER}.gofile.io/contents/uploadfile")
+          DOWNLOAD_LINK=$(echo "$RESPONSE" | jq -r '.data.downloadPage // empty')
 
           if [ -z "$DOWNLOAD_LINK" ]; then
-            echo "Upload gagal di semua server GoFile."
+            echo "Upload gagal ke GoFile. Respon server: $RESPONSE"
             exit 1
           fi
 
           echo "=========================================="
           echo "LINK DOWNLOAD ROM: $DOWNLOAD_LINK"
           echo "=========================================="
-
-
-          
