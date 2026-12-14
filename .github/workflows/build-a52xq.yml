@@ -70,7 +70,7 @@ jobs:
           allprojects {
             buildscript {
               repositories {
-                maven { url "https://maven-central.storage-download.googleapis.com/maven2" }
+                maven { url "https://maven-central.storage-download.googleapis.com/maven2.com" }
                 google()
                 maven { url "https://jitpack.io" }
               }
@@ -83,19 +83,20 @@ jobs:
           }
           EOF
 
-          find external -name "build.gradle*" -exec sed -i 's|mavenCentral()|maven { url "https://maven-central.storage-download.googleapis.com/maven2" }|g' {} + 2>/dev/null || true
-          find external -name "settings.gradle*" -exec sed -i 's|gradlePluginPortal()|maven { url "https://maven-central.storage-download.googleapis.com/maven2" }|g' {} + 2>/dev/null || true
+          find external -name "build.gradle*" -exec sed -i 's|mavenCentral()|maven { url "https://googleapis.com/maven2" }|g' {} + 2>/dev/null || true
+          find external -name "settings.gradle*" -exec sed -i 's|gradlePluginPortal()|maven { url "https://googleapis.com/maven2" }|g' {} + 2>/dev/null || true
+          
+          APKTOOL_DIR="/tmp/apktool"
 
           mkdir -p "$APKTOOL_DIR"
-          curl -fL --retry 3 \
-            "https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar" \
-            -o "$APKTOOL_DIR/apktool.jar"
+          curl -fL --retry 3 -o "$APKTOOL_DIR/apktool.jar" "https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar"
+
           test -s "$APKTOOL_DIR/apktool.jar"
 
           mkdir -p external/apktool/brut.apktool/apktool-cli/build/libs
           cp "$APKTOOL_DIR/apktool.jar" external/apktool/brut.apktool/apktool-cli/build/libs/apktool-cli.jar
 
-          sed -i 's|./gradlew shadowJar|true|g' scripts/build_dependencies.sh external/make.sh 2>/dev/null || true
+          sed -i 's|./gradlew build|true|g; s|./gradlew shadowJar|true|g' scripts/build_dependencies.sh external/make.sh 2>/dev/null || true
           ./scripts/build_dependencies.sh
           cp "$APKTOOL_DIR/apktool.jar" external/apktool/brut.apktool/apktool-cli/build/libs/apktool-cli.jar
 
