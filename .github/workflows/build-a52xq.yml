@@ -181,6 +181,7 @@ jobs:
           export _JAVA_OPTIONS="-Xmx4g"
           rm -rf out/target out/work_dir
           sed -i 's/ -srp//g' scripts/apktool.sh
+          export ALLOW_NO_PROFMAN=true
           ./scripts/make_rom.sh
         
 
