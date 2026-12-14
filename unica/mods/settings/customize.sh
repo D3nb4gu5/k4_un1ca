@@ -59,6 +59,7 @@ SMALI_PATCH "system" "system/framework/framework.jar" \
     'getString(Ljava/lang/String;)Ljava/lang/String;' \
     'iget-object p0, p0, Lcom/samsung/android/feature/SemFloatingFeature;->mFeatureList:Ljava/util/Hashtable;' \
     'invoke-static {p1}, Lio/mesalabs/unica/FloatingFeatureHooks;->onGetString(Ljava/lang/String;)Ljava/lang/String;\n\n    move-result-object v1\n\n    if-eqz v1, :unica_ff_string\n\n    move-object p0, v1\n\n    return-object p0\n\n    :unica_ff_string\n    iget-object p0, p0, Lcom/samsung/android/feature/SemFloatingFeature;->mFeatureList:Ljava/util/Hashtable;'
+if false; then
 
 SMALI_PATCH "system" "system/framework/services.jar" \
     'smali_classes2/com/android/server/wm/WindowManagerService$SettingsObserver.smali' "replace" \
@@ -122,6 +123,8 @@ SMALI_PATCH "system" "system/framework/services.jar" \
     'verifyReplacingVersionCode(Landroid/content/pm/PackageInfoLite;JI)Landroid/util/Pair;' \
     'invoke-virtual {v2}, Ljava/lang/Object;->getClass()Ljava/lang/Class;' \
     'invoke-virtual {v2}, Ljava/lang/Object;->getClass()Ljava/lang/Class;\n\n    iget-object v12, v2, Lcom/android/server/pm/InstallPackageHelper;->mContext:Landroid/content/Context;\n\n    invoke-virtual {v12}, Landroid/content/Context;->getContentResolver()Landroid/content/ContentResolver;\n\n    move-result-object v12\n\n    const-string v13, "unica_allow_downgrade"\n\n    const/4 v14, 0x0\n\n    invoke-static {v12, v13, v14}, Landroid/provider/Settings$System;->getInt(Landroid/content/ContentResolver;Ljava/lang/String;I)I\n\n    move-result v12\n\n    if-eqz v12, :unica_allow_downgrade\n\n    const v12, 0x100080\n\n    or-int/2addr v3, v12\n\n    :unica_allow_downgrade'
+fi
+
 # Allow installing apps below MIN_INSTALLABLE_TARGET_SDK unless "unica_allow_sdkbypass" is set to 0 (on by default,
 # so users can install old apps out of the box; the UN1CA Settings switch reads the same default).
 # Registers/labels differ per source build: anchor on the MIN_INSTALLABLE_TARGET_SDK check,
