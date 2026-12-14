@@ -79,27 +79,18 @@ jobs:
           fi
           chmod +x "$TOOLS_DIR/bin/apktool"
           
-          # 2. Unduh SignApk JAR Siap Pakai (Anti-Gagal Gradle)
-          echo "Mengunduh SignApk..."
-           
-          curl -fL --retry 3 -o "$TOOLS_DIR/bin/signapk.jar" "https://raw.githubusercontent.com/theGeekyLad/SignApk/master/SignApk.jar"
-          test -s "$TOOLS_DIR/bin/signapk.jar"
-          if [ -f "external/signapk/scripts/linux/signapk" ]; then
-          cp -a external/signapk/scripts/linux/signapk "$TOOLS_DIR/bin/signapk"
-          else
-          printf '#!/bin/bash\nexec java -jar "$(dirname "$0")/signapk.jar" "$@"\n' > "$TOOLS_DIR/bin/signapk"
-          fi
-          chmod +x "$TOOLS_DIR/bin/signapk"
-          
-          # 3. Reset external/make.sh bersih & nonaktifkan build Gradle
+         
+          # 2. Reset external/make.sh bersih & nonaktifkan build Gradle
           curl -fL --retry 3 -o external/make.sh "https://raw.githubusercontent.com/kusti420/k4_un1ca/seventeen-s26u/external/make.sh"
           chmod +x external/make.sh
           sed -i 's/^APKTOOL=true/APKTOOL=false/g' external/make.sh
-          sed -i 's/^SIGNAPK=true/SIGNAPK=false/g' external/make.sh
-
           
-          # 4. Build sisa dependencies lainnya (erofs-utils, android-tools, samloader, dll)
-          ./scripts/build_dependencies.sh
+          
+          # 3 Build sisa dependencies lainnya (erofs-utils, android-tools, samloader, dll)
+
+          sed -i 's/^SIGNAPK=false/SIGNAPK=true/g' external/make.sh
+
+         ./scripts/build_dependencies.sh
 
       - name: Restore cached firmwares archive
         id: cache-fw
