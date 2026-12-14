@@ -91,12 +91,12 @@ jobs:
           fi
           chmod +x "$TOOLS_DIR/bin/signapk"
           
-          # 3. Nonaktifkan build Gradle di external/make.sh agar tidak gagal
-          if [ -f "external/make.sh" ]; then
-          sed -i 's/\r$//g' external/make.sh
+          # 3. Reset external/make.sh bersih & nonaktifkan build Gradle
+          curl -fL --retry 3 -o external/make.sh "https://githubusercontent.com/salvogiangri/UN1CA/seventeen/external/make.sh"
+          chmod +x external/make.sh
           sed -i 's/^APKTOOL=true/APKTOOL=false/g' external/make.sh
           sed -i 's/^SIGNAPK=true/SIGNAPK=false/g' external/make.sh
-          fi
+
           
           # 4. Build sisa dependencies lainnya (erofs-utils, android-tools, samloader, dll)
           ./scripts/build_dependencies.sh
