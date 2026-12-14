@@ -98,6 +98,14 @@ jobs:
 
           printf '#!/bin/sh\nexit 0\n' > external/apktool/gradlew
           chmod +x external/apktool/gradlew
+          mkdir -p external/signapk/build/libs
+          curl -fL --retry 3 -o external/signapk/build/libs/signapk-all.jar "https://github.com/teamb58/signapk/raw/master/signapk.jar"
+          test -s external/signapk/build/libs/signapk-all.jar
+          printf '#!/bin/sh\nexit 0\n' > external/signapk/gradlew
+          chmod +x external/signapk/gradlew
+
+          sed -i 's/if EROFS_UTILS;/if $EROFS_UTILS;/g' scripts/build_dependencies.sh
+
           ./scripts/build_dependencies.sh
           cp "$APKTOOL_DIR/apktool.jar" external/apktool/brut.apktool/apktool-cli/build/libs/apktool-cli.jar
 
