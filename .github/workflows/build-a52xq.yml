@@ -63,13 +63,38 @@ jobs:
 
       - name: Build dependencies
         env:
-         GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          gh api repos/kusti420/k4_un1ca/contents/external/make.sh?ref=seventeen -H "Accept: application/vnd.github.raw" > external/make.sh
+          mkdir -p ~/.gradle
+          cat << 'EOF' > ~/.gradle/init.gradle
+          allprojects {
+            buildscript {
+              repositories {
+                mavenCentral()
+                google()
+                maven { url "https://jitpack.io" }
+              }
+            }
+            repositories {
+              mavenCentral()
+              google()
+              maven { url "https://jitpack.io" }
+            }
+          }
+          EOF
+
+          mkdir -p "$APKTOOL_DIR"
+          curl -fL --retry 3 "https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar
+          -o "$APKTOOL_DIR/apktool.jar"
+          test -s "$APKTOOL_DIR/apktool.jar"
+
           mkdir -p external/apktool/brut.apktool/apktool-cli/build/libs
-          gh release download v2.11.1 -R iBotPeaches/Apktool -p "apktool_2.11.1.jar" -O external/apktool/brut.apktool/apktool-cli/build/libs/apktool-cli.jar
-          sed -i 's|./gradlew build shadowJar|true|g' external/make.sh
-          for i in 1 2 3 4 5; do ./scripts/build_dependencies.sh && break || sleep 15; done
+          cp "$APKTOOL_DIR/apktool.jar" external/apktool/brut.apktool/apktool-cli/build/libs/apktool-cli.jar
+
+          sed -i 's|./gradlew build|true|g; s|./gradlew shadowJar|true|g' scripts/build_dependencies.sh external/make.sh 2>/dev/null || true
+          ./scripts/build_dependencies.sh
+          cp "$APKTOOL_DIR/apktool.jar" external/apktool/brut.apktool/apktool-cli/build/libs/apktool-cli.jar
+
 
       - name: Restore cached firmwares archive
         id: cache-fw
