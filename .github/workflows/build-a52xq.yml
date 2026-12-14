@@ -60,55 +60,45 @@ jobs:
           } >> "$GITHUB_ENV"
           sed -e "/Automatically/d" -e "s/\r//g" -e 's/"//g' "$OUT_DIR/config.sh" >> "$GITHUB_ENV"
           echo "$TOOLS_DIR/bin" >> "$GITHUB_PATH"
-          
       - name: Build dependencies
         env:
-          GH_TOKEN: ${{ github.token }}
+         GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p ~/.gradle
-          cat << 'EOF' > ~/.gradle/init.gradle
-          allprojects {
-            buildscript {
-              repositories {
-                maven { url "https://maven-central.storage-download.googleapis.com/maven2.com" }
-                google()
-                maven { url "https://jitpack.io" }
-              }
-            }
-            repositories {
-              maven { url "https://maven-central.storage-download.googleapis.com/maven2" }
-              google()
-              maven { url "https://jitpack.io" }
-            }
-          }
-          EOF
-
-          find external -name "build.gradle*" -exec sed -i 's|mavenCentral()|maven { url "https://googleapis.com/maven2" }|g' {} + 2>/dev/null || true
-          find external -name "settings.gradle*" -exec sed -i 's|gradlePluginPortal()|maven { url "https://googleapis.com/maven2" }|g' {} + 2>/dev/null || true
+         set -e
+         mkdir -p "$TOOLS_DIR/bin"
+         
+         # 1. Unduh Apktool v3.0.3 Resmi (Kompatibel One UI 9 / Android 17)
+         echo "Mengunduh Apktool v3.0.3..."
+         curl -fL --retry 3 -o "$TOOLS_DIR/bin/apktool.jar" "https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar"
+         test -s "$TOOLS_DIR/bin/apktool.jar"
+         
+         if [ -f "external/apktool/scripts/linux/apktool" ]; then
+          cp -a external/apktool/scripts/linux/apktool "$TOOLS_DIR/bin/apktool"
+          else
+          printf '#!/bin/bash\nexec java -jar "$(dirname "$0")/apktool.jar" "$@"\n' > "$TOOLS_DIR/bin/apktool"
+          fi
+          chmod +x "$TOOLS_DIR/bin/apktool"
           
-          APKTOOL_DIR="/tmp/apktool"
-
-          mkdir -p "$APKTOOL_DIR"
-          curl -fL --retry 3 -o "$APKTOOL_DIR/apktool.jar" "https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar"
-
-          test -s "$APKTOOL_DIR/apktool.jar"
-
-          mkdir -p external/apktool/brut.apktool/apktool-cli/build/libs
-          cp "$APKTOOL_DIR/apktool.jar" external/apktool/brut.apktool/apktool-cli/build/libs/apktool-cli.jar
-
-          printf '#!/bin/sh\nexit 0\n' > external/apktool/gradlew
-          chmod +x external/apktool/gradlew
-          mkdir -p external/signapk/build/libs
-          curl -fL --retry 3 -o external/signapk/build/libs/signapk-all.jar "https://github.com/techexpertize/SignApk/raw/master/signapk.jar"
-          test -s external/signapk/build/libs/signapk-all.jar
-          printf '#!/bin/sh\nexit 0\n' > external/signapk/gradlew
-          chmod +x external/signapk/gradlew
-
-          sed -i 's/if EROFS_UTILS;/if $EROFS_UTILS;/g' scripts/build_dependencies.sh
-
+          # 2. Unduh SignApk JAR Siap Pakai (Anti-Gagal Gradle)
+          echo "Mengunduh SignApk..."
+           
+          curl -fL --retry 3 -o "$TOOLS_DIR/bin/signapk.jar" "https://githubusercontent.com/theGeekyLad/SignApk/master/SignApk.jar""
+          test -s "$TOOLS_DIR/bin/signapk.jar"
+          if [ -f "external/signapk/scripts/linux/signapk" ]; then
+          cp -a external/signapk/scripts/linux/signapk "$TOOLS_DIR/bin/signapk"
+          else
+          printf '#!/bin/bash\nexec java -jar "$(dirname "$0")/signapk.jar" "$@"\n' > "$TOOLS_DIR/bin/signapk"
+          fi
+          chmod +x "$TOOLS_DIR/bin/signapk"
+          
+          # 3. Nonaktifkan build Gradle di external/make.sh agar tidak gagal
+          if [ -f "external/make.sh" ]; then
+          sed -i 's/^APKTOOL=true/APKTOOL=false/g' external/make.sh
+          sed -i 's/^SIGNAPK=true/SIGNAPK=false/g' external/make.sh
+          fi
+          
+          # 4. Build sisa dependencies lainnya (erofs-utils, android-tools, samloader, dll)
           ./scripts/build_dependencies.sh
-          cp "$APKTOOL_DIR/apktool.jar" external/apktool/brut.apktool/apktool-cli/build/libs/apktool-cli.jar
-
 
       - name: Restore cached firmwares archive
         id: cache-fw
