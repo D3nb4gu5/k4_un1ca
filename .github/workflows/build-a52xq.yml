@@ -92,7 +92,7 @@ jobs:
           chmod +x "$TOOLS_DIR/bin/signapk"
           
           # 3. Reset external/make.sh bersih & nonaktifkan build Gradle
-          curl -fL --retry 3 -o external/make.sh "https://raw.githubusercontent.com/salvogiangri/UN1CA/seventeen/external/make.sh"
+          curl -fL --retry 3 -o external/make.sh "https://raw.githubusercontent.com/kusti420/k4_un1ca/seventeen-s26u"
           chmod +x external/make.sh
           sed -i 's/^APKTOOL=true/APKTOOL=false/g' external/make.sh
           sed -i 's/^SIGNAPK=true/SIGNAPK=false/g' external/make.sh
