@@ -119,7 +119,7 @@ APKTOOL=false
 EROFS_UTILS=true
 IMG2SDAT=true
 SAMLOADER=true
-SIGNAPK=false
+SIGNAPK=true
 
 ANDROID_TOOLS_EXEC=(
     "adb" "append2simg" "avbtool" "bsdiff" "bspatch" "e2fsdroid"
