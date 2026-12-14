@@ -115,7 +115,7 @@ TOOLS_DIR="$OUT_DIR/tools"
 mkdir -p "$TOOLS_DIR/bin"
 
 ANDROID_TOOLS=true
-APKTOOL=true
+APKTOOL=false
 EROFS_UTILS=true
 IMG2SDAT=true
 SAMLOADER=true
