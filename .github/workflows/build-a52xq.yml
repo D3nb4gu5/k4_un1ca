@@ -187,13 +187,10 @@ jobs:
           find external -name "build.gradle*" -exec sed -i 's|mavenCentral()|maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }\n        mavenCentral()|g' {} + || true
           find external -name "settings.gradle*" -exec sed -i 's|gradlePluginPortal()|maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }|g' {} + || true
 
-                    rm -rf out/target out/work_dir
-          for i in 1 2 3 4 5; do
-            ./scripts/make_rom.sh && break
-            echo "Percobaan ke-$i gagal, membersihkan folder kerja sementara..."
-            rm -rf out/target/a52xq/apktool out/work_dir
-            sleep 10
-          done
+          export _JAVA_OPTIONS="-Xmx4g"
+          rm -rf out/target out/work_dir
+          ./scripts/make_rom.sh
+
 
       - name: Upload ROM to GoFile
         if: success()
