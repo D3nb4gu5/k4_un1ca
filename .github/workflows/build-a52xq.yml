@@ -87,7 +87,6 @@ jobs:
           
           
           # 3 Build sisa dependencies lainnya (erofs-utils, android-tools, samloader, dll)
-
           sed -i 's/^SIGNAPK=false/SIGNAPK=true/g' external/make.sh
 
          ./scripts/build_dependencies.sh
