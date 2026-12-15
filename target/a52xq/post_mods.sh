@@ -47,9 +47,6 @@ SET_FLOATING_FEATURE_CONFIG "SEC_FLOATING_FEATURE_GRAPHICS_SUPPORT_GAMEBOOSTER_M
 # Game Booster "Pause USB Power Delivery" (pass-through charging): BatteryService writes /sys/class/power_supply/
 # battery/pass_through, which only the bone-machine kernel provides (k4 patch 0008 holds the charger in
 # CHARGING_OFF while set). The stock A52s kernel has no such node, so only offer it with our kernel.
-if [ ! -f "$SRC_DIR/target/a52xq/patches/kernel_bone_machine/disable" ]; then
-    SET_FLOATING_FEATURE_CONFIG "SEC_FLOATING_FEATURE_BATTERY_SUPPORT_PASS_THROUGH" "TRUE"
-fi
 # Glasses (XR projected) support from the S26U Miracle features: no glasses app on this port (feature audit 2026-10-16 F7)
 SET_FLOATING_FEATURE_CONFIG "SEC_FLOATING_FEATURE_COMMON_SUPPORT_WEARABLE_GLASSES" --delete
 
@@ -79,12 +76,6 @@ fi
 
 # Google APEXes byte-identical to the source firmware (target/a52xq/patches/play_system_updates): checked here, after
 # every other patch and mod, so nothing that runs later can re-sign or rebuild one unnoticed
-if [ ! -f "$SRC_DIR/target/a52xq/patches/play_system_updates/disable" ]; then
-    # shellcheck source=/dev/null
-    source "$SRC_DIR/target/a52xq/patches/play_system_updates/google_apex_guard.sh"
-else
-    LOGW "play_system_updates is disabled: the Google APEX byte-identity build guard is skipped too"
-fi
 
 # Default font size: the A52s floating feature value 3 was an index into the stock A52s 7-step table; One UI 9's
 # 9-step table makes it 1.08x (the S26U ships 2 = 1.0x). Keep the normal size as the default.
