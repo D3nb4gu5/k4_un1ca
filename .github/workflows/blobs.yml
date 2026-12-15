@@ -84,6 +84,16 @@ jobs:
           java-version: '17'
           cache: 'gradle'
 
+      - name: Cache compiled dependencies
+        id: cache-deps
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.TOOLS_DIR }}
+            external
+            ~/.gradle/caches
+          key: ${{ runner.os }}-deps-v1-${{ hashFiles('external/**', 'scripts/build_dependencies.sh') }}
+
       - name: Build dependencies
         run: |
           source ./buildenv.sh a52sxq
