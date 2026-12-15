@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="config_screenBrightnessDimFloat">0.047058824</dimen>
+    <dimen name="config_screenBrightnessSettingDefaultFloat">0.5019608</dimen>
+    <dimen name="config_screenBrightnessSettingMaximumFloat">1.0</dimen>
+    <dimen name="config_screenBrightnessSettingMinimumFloat">0.0</dimen>
+    <dimen name="cover_clear_view_bottom">173.32999dp</dimen>
+    <dimen name="cover_clear_view_left">0.0dp</dimen>
+    <dimen name="cover_clear_view_right">360.0dp</dimen>
+    <dimen name="cover_clear_view_top">0.0dp</dimen>
+    <dimen name="physical_power_button_center_screen_location_y">975.0px</dimen>
+    <dimen name="rounded_corner_radius_bottom">28.0dp</dimen>
+    <dimen name="rounded_corner_radius_top">28.0dp</dimen>
+    <!-- k4: the four status bar dimens below are the stock A52s pixel values (36, 33, 87 and 72 px on the 1080 px
+         wide, 409.432 dpi panel) written in mm, as Samsung does on its multi-resolution phones. Pixels do not follow
+         Display > Screen resolution (HD+ / 540p), so the status bar became 1.5x / 2x too tall and its contents moved
+         in. mm follows the display's physical dpi, which patches/resolution_scaling scales with a forced size, and
+         unlike dp it ignores Screen zoom, exactly like the stock px values. +0.02 px so both rounding
+         (getDimensionPixelSize) and truncation (getDimensionPixelOffset) give the stock pixel count at FHD+. -->
+    <dimen name="status_bar_camera_side_padding">2.2346mm</dimen>
+    <dimen name="status_bar_camera_top_margin">2.0485mm</dimen>
+    <dimen name="status_bar_height_portrait">5.3985mm</dimen>
+    <!-- k4: landscape status bar 24dp as on the stock A52s (the S26U framework-res has 30dp; the panel cutout sits on the short edge, so there is no hole to clear in landscape). -->
+    <dimen name="status_bar_height_landscape">24.0dp</dimen>
+    <dimen name="status_bar_indicator_corner_padding">4.4679mm</dimen>
+    <!-- k4: SystemUI IndicatorScaleGardener.getLatestScaleModel() takes this ratio as is when it is >= 0.75 and then
+         never calls getMaxRatio(), which reads IndicatorGardenPresenter.cachedGardenModel. That model is half updated
+         while a resolution switch (Display > Screen resolution) is delivered - new status bar height, camera top
+         margin of the previous resolution - and callers that sample the ratio at that moment keep a wrong one until
+         SystemUI restarts: the status bar notification icons were 20 % smaller at HD+ / 540p (ratio clamped to 0.75)
+         and 9 % larger after switching back to FHD+ (0.934) than after a boot. 0.8588 = (88 px status bar - 33 px
+         camera top margin) / 68 px (24dp) + 0.05, the value the A52s settles on at FHD+ (see
+         patches/statusbar_icon_size), so clock, battery and status icons keep their FHD+ size; HD+ (was 0.872) and
+         540p (was 0.844) become identical to it. Side effect: the ratio no longer rises in landscape. -->
+    <dimen name="status_bar_scale_garden_fixed_ratio">0.8588</dimen>
+    <!-- Letterboxed apps (fixed aspect ratio) centred vertically like the A52s stock (S26U product overlay sets 0.5 too,
+         our overlay replaces it, the framework default 0.0 put them at the top). Feature audit 2026-10-16 F3. -->
+    <item name="config_letterboxVerticalPositionMultiplier" format="float" type="dimen">0.5</item>
+</resources>

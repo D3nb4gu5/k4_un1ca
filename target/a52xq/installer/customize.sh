@@ -1,3 +1,26 @@
+# The bundled bone-machine kernel (patches/kernel_bone_machine) ships its own dtbo.img built from its sources.
+if [ -f "$SRC_DIR/target/$TARGET_CODENAME/patches/kernel_bone_machine/disable" ]; then
+    LOG "- Downloading A528NKSS7GYI1_kernel.tar"
+    DOWNLOAD_FILE \
+        "https://github.com/UN1CA/proprietary_vendor_samsung_sm7325/releases/download/A528NKSS7GYI1_KOO_OKR/A528NKSS7GYI1_kernel.tar" \
+        "$TMP_DIR/A528NKSS7GYI1_kernel.tar" || return 1
+
+    LOG "- Extracting dtbo.img.lz4"
+    EVAL "cd \"$TMP_DIR\"; tar -xf \"A528NKSS7GYI1_kernel.tar\" \"dtbo.img.lz4\"" || return 1
+    EVAL "rm -f \"$TMP_DIR/A528NKSS7GYI1_kernel.tar\"" || return 1
+
+    LOG "- Decompressing dtbo.img.lz4"
+    EVAL "lz4 -d -f --rm \"$TMP_DIR/dtbo.img.lz4\" \"$TMP_DIR/dtbo.img\"" || return 1
+
+    "$SRC_DIR/scripts/unsign_bin.sh" "$TMP_DIR/dtbo.img" || return 1
+
+    if ! $TARGET_DISABLE_AVB_SIGNING; then
+        LOG "- Signing dtbo.img with AVB"
+        EVAL "avbtool add_hash_footer --image \"$TMP_DIR/dtbo.img\" --partition_size \"25165824\" --partition_name \"dtbo\" --hash_algorithm \"sha256\" --algorithm \"SHA256_RSA4096\" --key \"$SRC_DIR/security/avb/testkey_rsa4096.pem\"" || return 1
+    fi
+else
+    LOG "- Keeping the dtbo.img of the bundled bone-machine kernel"
+fi
 
 # /data must be mounted (decrypted) in the recovery: install-end.edify clears the previous build's ART boot image and
 # overlay idmap caches there, and the de-Googled cleanup below runs there. With a lock credential and an undecrypted
@@ -26,7 +49,7 @@ open(p, "w").write(s.replace(marker, block + "\n" + marker))
 PY
 unset DATA_CHECK_EDIFY
 
-# De-Googled variant (target/a52sxq/patches/degoogle enabled): a flash over the Google build keeps /data, where Play
+# De-Googled variant (target/a52xq/patches/degoogle enabled): a flash over the Google build keeps /data, where Play
 # Store had placed updated copies of the very packages this build drops. Without their system counterparts the
 # package manager keeps them as plain user apps that crash-loop (no GSF). Remove those orphan copies during the
 # install; the package manager drops the dead package records and their data on the next boot. User-installed Google

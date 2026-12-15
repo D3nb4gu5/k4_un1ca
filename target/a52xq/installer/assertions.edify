@@ -1,1 +1,3 @@
-
+is_substring("A526BXX", getprop("ro.boot.bootloader")) && verify_no_downgrade(getprop("ro.boot.bootloader"), "A526BXXS7GXE1") && abort("E3003: This package requires Android 14 firmware.");
+is_substring("A526BZT", getprop("ro.boot.bootloader")) && verify_no_downgrade(getprop("ro.boot.bootloader"), "A526BZTS6GXE1") && abort("E3003: This package requires Android 14 firmware.");
+is_substring("A526NKSU", getprop("ro.boot.bootloader")) && verify_no_downgrade(getprop("ro.boot.bootloader"), "A526NKSU5GXE1") && abort("E3003: This package requires Android 14 firmware.");

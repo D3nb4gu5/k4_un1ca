@@ -1,7 +1,7 @@
 # Copyright (c) 2026 kusti420
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# Debloat list for Galaxy A52s 5G (a52sxq)
+# Debloat list for Galaxy A52s 5G (a52xq)
 # - Add entries inside the specific partition containing that file (<PARTITION>_DEBLOAT+="")
 # - DO NOT add the partition name at the start of any entry (eg. "/system/dpolicy_system")
 # - DO NOT add a slash at the start of any entry (eg. "/dpolicy_system")
@@ -54,7 +54,7 @@ system/etc/init/ngk_security_audit_common.rc
 system/lib64/libngkms.so
 "
 
-# Galaxy Z Fold8 (SM-F976B / China SM-F9760, still the a52sxq_cn source) and Galaxy S26 Ultra (SM-S948B) leftovers that
+# Galaxy Z Fold8 (SM-F976B / China SM-F9760, still the a52xq_cn source) and Galaxy S26 Ultra (SM-S948B) leftovers that
 # the S25 (SM-S931B) source doesn't ship. Entries a source doesn't have are skipped.
 if [[ "$SOURCE_FIRMWARE" == "SM-F976"* || "$SOURCE_FIRMWARE" == "SM-S948"* ]]; then
     # Qualcomm NTN satellite service (vendor.qti.data.ntnsatapp, persistent ".dataservices"): telephony never binds it
