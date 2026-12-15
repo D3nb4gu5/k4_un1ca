@@ -66,13 +66,6 @@ unset FF_XML
 
 
 
-# hal3_mass SamsungCamera fixes (target/a52xq/patches/camera_stability): applied here, not from the patch, because the
-# r9qxxx camera is only installed and decoded by unica/patches/camera, which runs after the device patches
-if [ ! -f "$SRC_DIR/target/a52xq/patches/camera_stability/disable" ] && \
-        $TARGET_CAMERA_SUPPORT_MASS_APP_FLAVOR && ! $SOURCE_CAMERA_SUPPORT_MASS_APP_FLAVOR; then
-    # shellcheck source=/dev/null
-    source "$SRC_DIR/target/a52xq/patches/camera_stability/apply.sh"
-fi
 
 # Google APEXes byte-identical to the source firmware (target/a52xq/patches/play_system_updates): checked here, after
 # every other patch and mod, so nothing that runs later can re-sign or rebuild one unnoticed
