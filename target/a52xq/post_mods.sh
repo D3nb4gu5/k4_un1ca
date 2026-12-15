@@ -72,16 +72,16 @@ unset FF_XML
 #if [ ! -f "$SRC_DIR/target/a52xq/patches/remaster_models/disable" ]; then
     # shellcheck source=/dev/null
 #    source "$SRC_DIR/target/a52xq/patches/remaster_models/install.sh"
-    REMASTER_MODELS_INSTALL
+    #REMASTER_MODELS_INSTALL
     unset REMASTER_MODELS_LIST
-    unset -f REMASTER_MODELS_SRC REMASTER_MODELS_CHECK_SOURCES REMASTER_MODELS_INSTALL
+    unset -f REMASTER_MODELS_SRC REMASTER_MODELS_CHECK_SOURCES #REMASTER_MODELS_INSTALL
 fi
 
 # Home screen depth clock switch (target/a52xq/patches/home_depth_clock): added here, not from the patch, because
 # res/xml/unica_ui_settings.xml only exists once unica/mods/settings has run
 if [ ! -f "$SRC_DIR/target/a52xq/patches/home_depth_clock/disable" ]; then
     # shellcheck source=/dev/null
-    source "$SRC_DIR/target/a52xq/patches/home_depth_clock/settings.sh"
+    # source "$SRC_DIR/target/a52xq/patches/home_depth_clock/settings.sh"
 fi
 
 # hal3_mass SamsungCamera fixes (target/a52xq/patches/camera_stability): applied here, not from the patch, because the
