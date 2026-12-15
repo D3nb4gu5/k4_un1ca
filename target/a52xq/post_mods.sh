@@ -67,11 +67,11 @@ if [ -f "$FF_XML" ]; then
 fi
 unset FF_XML
 
-# Gallery Remaster AI HDR models (target/a52xq/patches/remaster_models): installed here, not from the patch, because
+## Gallery Remaster AI HDR models (target/a52xq/patches/remaster_models): installed here, not from the patch, because
 # unica/patches/legacy replaces /vendor/etc/midas after the device patches have run
-if [ ! -f "$SRC_DIR/target/a52xq/patches/remaster_models/disable" ]; then
+#if [ ! -f "$SRC_DIR/target/a52xq/patches/remaster_models/disable" ]; then
     # shellcheck source=/dev/null
-    source "$SRC_DIR/target/a52xq/patches/remaster_models/install.sh"
+#    source "$SRC_DIR/target/a52xq/patches/remaster_models/install.sh"
     REMASTER_MODELS_INSTALL
     unset REMASTER_MODELS_LIST
     unset -f REMASTER_MODELS_SRC REMASTER_MODELS_CHECK_SOURCES REMASTER_MODELS_INSTALL
