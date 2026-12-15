@@ -67,22 +67,7 @@ if [ -f "$FF_XML" ]; then
 fi
 unset FF_XML
 
-## Gallery Remaster AI HDR models (target/a52xq/patches/remaster_models): installed here, not from the patch, because
-# unica/patches/legacy replaces /vendor/etc/midas after the device patches have run
-#if [ ! -f "$SRC_DIR/target/a52xq/patches/remaster_models/disable" ]; then
-    # shellcheck source=/dev/null
-#    source "$SRC_DIR/target/a52xq/patches/remaster_models/install.sh"
-    #REMASTER_MODELS_INSTALL
-    unset REMASTER_MODELS_LIST
-    unset -f REMASTER_MODELS_SRC REMASTER_MODELS_CHECK_SOURCES #REMASTER_MODELS_INSTALL
-fi
 
-# Home screen depth clock switch (target/a52xq/patches/home_depth_clock): added here, not from the patch, because
-# res/xml/unica_ui_settings.xml only exists once unica/mods/settings has run
-if [ ! -f "$SRC_DIR/target/a52xq/patches/home_depth_clock/disable" ]; then
-    # shellcheck source=/dev/null
-    # source "$SRC_DIR/target/a52xq/patches/home_depth_clock/settings.sh"
-fi
 
 # hal3_mass SamsungCamera fixes (target/a52xq/patches/camera_stability): applied here, not from the patch, because the
 # r9qxxx camera is only installed and decoded by unica/patches/camera, which runs after the device patches
