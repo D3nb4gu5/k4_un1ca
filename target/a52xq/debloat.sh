@@ -141,3 +141,25 @@ grep -q -x -F "$LTW_DEBLOAT_ENTRY" <<< "$SYSTEM_DEBLOAT" || ABORT "debloat: $LTW
 SYSTEM_DEBLOAT="$(grep -v -x -F "$LTW_DEBLOAT_ENTRY" <<< "$SYSTEM_DEBLOAT")"
 LOG "- Keeping the Link to Windows app (com.microsoft.appmanager)"
 unset LTW_DEBLOAT_ENTRY
+
+# Extra debloat for ext4 super size limit on a52xq
+SYSTEM_DEBLOAT+="
+system/priv-app/YourPhone_P1_5
+system/priv-app/Bixby
+system/priv-app/BixbyInterpreter
+system/priv-app/BixbyVisionFramework3.5
+system/app/BixbyWakeup
+system/priv-app/AREmoji
+system/priv-app/AREmojiEditor
+system/priv-app/AvatarEmojiSticker
+system/app/ARZone
+system/priv-app/GameHome
+system/priv-app/KidsHome_Installer
+system/priv-app/SamsungPass
+system/priv-app/SamsungPassAutofill_v1
+system/app/DictDiotek
+system/priv-app/PhotoRemasterService
+system/priv-app/LiveDrawing
+system/app/SBrowser
+system/priv-app/SecMyFiles2025
+"
