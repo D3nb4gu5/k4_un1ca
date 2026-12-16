@@ -46,6 +46,11 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
+      - name: Free Disk Space (~25 GB)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h
+
       - name: Generate build config
         run: |
           source ./buildenv.sh a52xq
@@ -162,6 +167,9 @@ jobs:
           print("Patched AttestationUtils.smali lookup")
           EOF
           
+      - name: Clean cache archive before Build ROM
+        run: rm -f fw-cache.tar.zst && df -h
+
       - name: Build ROM
         run: |
          mkdir -p target/a52xq/overlay
