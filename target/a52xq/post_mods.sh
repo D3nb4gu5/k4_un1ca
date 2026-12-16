@@ -111,3 +111,6 @@ unset FFX FFN k
 
 # About phone device picture: the phone's own product code instead of unica/mods/device_image's S26 Ultra one
 source "$SRC_DIR/target/$TARGET_CODENAME/post_mods.d/device_image_a52s.sh"
+# Override kernel BPF version for Android 17 compatibility on 4.19
+SET_PROP "product" "ro.bpf.kver_override" "5.10.239"
+
