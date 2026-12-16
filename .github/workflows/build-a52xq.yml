@@ -80,7 +80,7 @@ jobs:
             out/tools
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: deps-a52xq-v1-${{ hashFiles('scripts/build_dependencies.sh', 'external/**') }}
+          key: deps-a52xq-v1
           restore-keys: |
             deps-a52xq-v1-
 
