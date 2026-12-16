@@ -148,7 +148,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: fw-cache.tar.zst
-          key: fw-a52xq-zst-v1
+          key: fw-a52xq-zst-v2
           
       - name: Skip incompatible HMA patch
         run: |
