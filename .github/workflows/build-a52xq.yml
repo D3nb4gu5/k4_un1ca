@@ -72,6 +72,18 @@ jobs:
           } >> "$GITHUB_ENV"
           sed -e "/Automatically/d" -e "s/\r//g" -e 's/"//g' "$OUT_DIR/config.sh" >> "$GITHUB_ENV"
           echo "$TOOLS_DIR/bin" >> "$GITHUB_PATH"
+      - name: Cache Build Dependencies & Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            external
+            out/tools
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: deps-a52xq-v1-${{ hashFiles('scripts/build_dependencies.sh', 'external/**') }}
+          restore-keys: |
+            deps-a52xq-v1-
+
       - name: Build dependencies
         env:
          GH_TOKEN: ${{ github.token }}
