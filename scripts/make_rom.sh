@@ -247,6 +247,21 @@ for item in \
   product/app/Videos product/app/Music2 product/priv-app/Velvet; do
   rm -rf "$WORK_DIR/$item"
 done
+
+# Pangkas tambahan ~1.2 GB folder non-inti dengan wildcard agar pasti di bawah 10 GB
+find "$WORK_DIR/system/system/app" "$WORK_DIR/system/system/priv-app" "$WORK_DIR/product/app" "$WORK_DIR/product/priv-app" -maxdepth 1 -type d \( \
+  -iname "*Bixby*" -o -iname "*Game*" -o -iname "*Emoji*" -o -iname "*Sticker*" -o \
+  -iname "*Office*" -o -iname "*Facebook*" -o -iname "*FB*" -o -iname "*Theme*" -o \
+  -iname "*Wallpaper*" -o -iname "*VideoEditor*" -o -iname "*PhotoEditor*" -o \
+  -iname "*Health*" -o -iname "*Notes*" -o -iname "*Voice*" -o -iname "*Kids*" -o \
+  -iname "*Pass*" -o -iname "*Pay*" -o -iname "*Reminder*" -o -iname "*Tips*" -o \
+  -iname "*Manual*" -o -iname "*Sketch*" -o -iname "*Studio*" -o -iname "*AI*" -o \
+  -iname "*Routine*" -o -iname "*SmartSwitch*" -o -iname "*Wearable*" -o -iname "*Gear*" -o \
+  -iname "*DeX*" -o -iname "*Edge*" -o -iname "*Brief*" -o -iname "*Finder*" -o \
+  -iname "*Free*" -o -iname "*News*" -o -iname "*TVPlus*" -o -iname "*Cloud*" \
+\) ! -iname "*SecSettings*" ! -iname "*SystemUI*" ! -iname "*Camera*" ! -iname "*Dialer*" ! -iname "*Telecom*" ! -iname "*Telephony*" ! -iname "*Audio*" ! -iname "*Media*" ! -iname "*Display*" ! -iname "*Wifi*" ! -iname "*Bluetooth*" ! -iname "*Nfc*" ! -iname "*Biometric*" ! -iname "*Keyguard*" ! -iname "*Launcher*" -exec rm -rf {} + 2>/dev/null || true
+echo "Wildcard bloatware trim selesai!"
+
 echo "Selesai memangkas bloatware sebelum pengemasan ext4!"
 
 "$SRC_DIR/scripts/internal/create_target_files_zip.sh" "$OUT_DIR/$ZIP_FILE_NAME" || exit 1
