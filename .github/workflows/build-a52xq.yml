@@ -217,7 +217,7 @@ jobs:
           REPO_PATH="D3nb4gu5/k4_un1ca/releases/download/Kernel_A52xq"
           curl -fL --retry 3 -s "https://github.com/${REPO_PATH}/boot.img" -o boot.img
           curl -fL --retry 3 -s "https://github.com/${REPO_PATH}/dtbo.img" -o dtbo.img
-          ROM_ZIP=$(ls out/*.zip | head -n 1)
+          ROM_ZIP=$(find out -maxdepth 2 -name "*.zip" ! -name "*target_files*" | head -n 1)
           zip -0 "$ROM_ZIP" boot.img dtbo.img
           unzip -l "$ROM_ZIP" | grep -E "boot\.img|dtbo\.img"
 
