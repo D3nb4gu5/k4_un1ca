@@ -210,6 +210,17 @@ jobs:
           sed -i 's/ -srp//g' scripts/apktool.sh
           export ALLOW_NO_PROFMAN=true
           ./scripts/make_rom.sh --build-rom-zip
+
+      - name: Suntikkan Kernel UN1CA 3.2.0 ke ZIP
+        run: |
+          sudo apt-get install -y zip
+          REPO_PATH="D3nb4gu5/k4_un1ca/releases/download/Kernel_A52xq"
+          curl -fL --retry 3 -s "https://github.com/${REPO_PATH}/boot.img" -o boot.img
+          curl -fL --retry 3 -s "https://github.com/${REPO_PATH}/dtbo.img" -o dtbo.img
+          ROM_ZIP=$(ls out/*.zip | head -n 1)
+          zip -0 "$ROM_ZIP" boot.img dtbo.img
+          unzip -l "$ROM_ZIP" | grep -E "boot\.img|dtbo\.img"
+
           
           
       - name: Upload ROM to GitHub Release
