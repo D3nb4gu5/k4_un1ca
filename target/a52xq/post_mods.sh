@@ -116,7 +116,9 @@ SET_PROP "product" "ro.bpf.kver_override" "5.10.239"
 
 # Suntikkan prebuilt boot.img & dtbo.img dari UN1CA 3.2.0
 LOG "- Menyuntikkan prebuilt boot.img dan dtbo.img UN1CA 3.2.0..."
-KERNEL_URL="https://github.com"
+REPO_PATH="D3nb4gu5/k4_un1ca/releases/download/Kernel_A52xq"
+KERNEL_URL="https://github.com/${REPO_PATH}"
+
 
 for TARGET_OUT_DIR in "$WORK_DIR" "$OUT_DIR/target/$TARGET_CODENAME/images" "$OUT_DIR/target/$TARGET_CODENAME"; do
     if [ -d "$TARGET_OUT_DIR" ]; then
