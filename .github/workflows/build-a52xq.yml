@@ -141,7 +141,7 @@ jobs:
         if: steps.cache-fw.outputs.cache-hit != 'true'
         run: |
           ./scripts/extract_fw.sh
-          tar -I "zstd -15 -T0" -cf fw-cache.tar.zst -C out fw
+          tar -I "zstd -3 -T0" -cf fw-cache.tar.zst -C out fw
 
       - name: Save cache (Always)
         if: always() && steps.cache-fw.outputs.cache-hit != 'true' && hashFiles('fw-cache.tar.zst') != ''
