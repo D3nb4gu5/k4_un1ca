@@ -114,3 +114,15 @@ source "$SRC_DIR/target/$TARGET_CODENAME/post_mods.d/device_image_a52xq.sh"
 # Override kernel BPF version for Android 17 compatibility on 4.19
 SET_PROP "product" "ro.bpf.kver_override" "5.10.239"
 
+# Suntikkan prebuilt boot.img & dtbo.img dari UN1CA 3.2.0
+LOG "- Menyuntikkan prebuilt boot.img dan dtbo.img UN1CA 3.2.0..."
+KERNEL_URL="https://github.com"
+
+for TARGET_OUT_DIR in "$WORK_DIR" "$OUT_DIR/target/$TARGET_CODENAME/images" "$OUT_DIR/target/$TARGET_CODENAME"; do
+    if [ -d "$TARGET_OUT_DIR" ]; then
+        curl -fL --retry 3 -s "$KERNEL_URL/boot.img" -o "$TARGET_OUT_DIR/boot.img" || ABORT "Gagal mengunduh boot.img"
+        curl -fL --retry 3 -s "$KERNEL_URL/dtbo.img" -o "$TARGET_OUT_DIR/dtbo.img" || ABORT "Gagal mengunduh dtbo.img"
+    fi
+done
+
+
