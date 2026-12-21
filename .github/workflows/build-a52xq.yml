@@ -210,23 +210,19 @@ jobs:
           sed -i 's/ -srp//g' scripts/apktool.sh
           export ALLOW_NO_PROFMAN=true
           ./scripts/make_rom.sh --build-rom-zip
-
-      - name: Suntikkan Kernel & Vendor UN1CA 3.2.0 ke ZIP
+         
+      - name: Suntikkan Kernel & ODM UN1CA 3.2.0 ke ZIP
         run: |
           sudo apt-get install -y zip unzip
           REPO_PATH="D3nb4gu5/k4_un1ca/releases/download/Kernel_A52xq"
           BASE_URL="https://github.com{REPO_PATH}"
-          
-          for FILE in boot.img dtbo.img vendor.new.dat.br vendor.transfer.list vendor.patch.dat odm.new.dat.br odm.transfer.list odm.patch.dat; do
-            curl -fL --retry 3 -s "\${BASE_URL}/\${FILE}" -o "\${FILE}"
+          for FILE in boot.img dtbo.img odm.new.dat.br odm.transfer.list; do
+          curl -fL --retry 3 -s "${BASE_URL}/${FILE}" -o "${FILE}"
           done
-
           ROM_ZIP=$(find out -maxdepth 2 -name "*.zip" ! -name "*target_files*" | head -n 1)
           unzip -p "$ROM_ZIP" dynamic_partitions_op_list > dynamic_partitions_op_list
-          sed -i 's/^resize vendor .*/resize vendor 1072328704/' dynamic_partitions_op_list
           sed -i 's/^resize odm .*/resize odm 708608/' dynamic_partitions_op_list
-
-          zip -0 "$ROM_ZIP" boot.img dtbo.img vendor.new.dat.br vendor.transfer.list vendor.patch.dat odm.new.dat.br odm.transfer.list odm.patch.dat dynamic_partitions_op_list
+          zip -0 "$ROM_ZIP" boot.img dtbo.img odm.new.dat.br odm.transfer.list dynamic_partitions_op_list
 
           
           
