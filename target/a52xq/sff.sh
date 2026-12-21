@@ -30,3 +30,6 @@ SEC_FLOATING_FEATURE_LAUNCHER_CONFIG_ANIMATION_TYPE=Mass
 # Full Battery information page (cycle count, manufacture / first-use dates) without a battery auth IC: Samsung's own
 # switch for IC-less models, paired with target/a52xq/patches/battery_info_regulatory (drops the KR-only check).
 SEC_FLOATING_FEATURE_SETTINGS_ENABLE_EU_BATTERY_REGULATORY_WITHOUT_IC=TRUE
+# Enable Now Brief & Personalized Data Core
+SEC_FLOATING_FEATURE_COMMON_SUPPORT_AI_BRIEF=TRUE
+SEC_FLOATING_FEATURE_FRAMEWORK_SUPPORT_PERSONALIZED_DATA_CORE=TRUE
