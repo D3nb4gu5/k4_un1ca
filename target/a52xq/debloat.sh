@@ -155,22 +155,14 @@ system/priv-app/AvatarEmojiSticker
 system/app/ARZone
 system/priv-app/GameHome
 system/priv-app/KidsHome_Installer
-system/priv-app/SamsungPass
-system/priv-app/SamsungPassAutofill_v1
 system/app/DictDiotek
-system/priv-app/PhotoRemasterService
-system/priv-app/LiveDrawing
 system/app/SBrowser
-system/priv-app/SecMyFiles2025
 "
 
 SYSTEM_DEBLOAT+="
 system/app/SamsungNotes
 system/priv-app/LiveTranscribe
 system/app/VoiceNote_5.0
-system/priv-app/SamsungBilling
-system/priv-app/SamsungCloudClient
-system/priv-app/SCloudService
 system/priv-app/ShareLive
 system/priv-app/SmartSwitchAgent
 system/priv-app/SmartSwitchAssistant
@@ -185,9 +177,6 @@ SYSTEM_DEBLOAT+="
 system/system/app/SamsungNotes
 system/system/priv-app/LiveTranscribe
 system/system/app/VoiceNote_5.0
-system/system/priv-app/SamsungBilling
-system/system/priv-app/SamsungCloudClient
-system/system/priv-app/SCloudService
 system/system/priv-app/ShareLive
 system/system/priv-app/SmartSwitchAgent
 system/system/priv-app/SmartSwitchAssistant
@@ -201,8 +190,6 @@ system/system/priv-app/AvatarEmojiSticker
 system/system/app/ARZone
 system/system/priv-app/GameHome
 system/system/priv-app/KidsHome_Installer
-system/system/priv-app/SamsungPass
-system/system/priv-app/SamsungPassAutofill_v1
 system/system/app/DictDiotek
 system/system/priv-app/PhotoRemasterService
 system/system/priv-app/LiveDrawing
@@ -219,16 +206,6 @@ SYSTEM_DEBLOAT+="
 system/system/preload
 system/system/hidden
 system/system/cameradata
-system/system/etc/ringtones
-system/system/media/audio/ringtones
-system/system/media/audio/notifications
-system/system/priv-app/SecLiveWallpapersPicker
-system/system/priv-app/WallpaperCropper
-system/system/priv-app/ThemeCenter
-system/system/priv-app/ThemeStore
-system/system/priv-app/GalaxyStore
-system/system/priv-app/GalaxyAppsWidget_Phone_Dream
-system/system/priv-app/SamsungAccount
 system/system/priv-app/OneDrive_Samsung_v3
 system/system/priv-app/Microsoft_Office_Word
 system/system/priv-app/Microsoft_Office_Excel
@@ -243,7 +220,6 @@ system/system/app/Spotify_stub
 system/system/app/YouTube
 system/system/priv-app/Velvet
 system/system/priv-app/GoogleRestore
-system/system/priv-app/SetupWizard
 system/system/app/Chrome
 system/system/app/Maps
 system/system/app/Gmail2
