@@ -215,7 +215,7 @@ jobs:
         run: |
           sudo apt-get install -y zip unzip curl
           REPO_PATH="D3nb4gu5/k4_un1ca/releases/download/Kernel_A52xq"
-          BASE_URL="https://github.com{REPO_PATH}"
+          BASE_URL="https://github.com/${REPO_PATH}"
 
           for FILE in odm.new.dat.br odm.transfer.list kernel-a52xq-custom.zip; do
             curl -fL --retry 3 -s "${BASE_URL}/${FILE}" -o "${FILE}"
@@ -226,7 +226,7 @@ jobs:
 
           mkdir -p ak3_tmp
           unzip -q kernel-a52xq-custom.zip -d ak3_tmp
-          curl -fL --retry 3 -s "https://githubusercontent.com" -o magiskboot
+          curl -fL --retry 3 -s "https://raw.githubusercontent.com/osm0sis/AnyKernel3/master/tools/magiskboot" -o magiskboot
           chmod +x magiskboot
 
           ./magiskboot unpack boot.img
