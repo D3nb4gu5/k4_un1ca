@@ -226,7 +226,14 @@ jobs:
 
           mkdir -p ak3_tmp
           unzip -q kernel-a52xq-custom.zip -d ak3_tmp
-          curl -fL --retry 3 -s "https://raw.githubusercontent.com/osm0sis/AnyKernel3/master/tools/magiskboot" -o magiskboot
+          MAGISKBOOT=$(find out/tools prebuilts external -name "magiskboot" -type f 2>/dev/null | head -n 1)
+          if [ -n "$MAGISKBOOT" ] && file "$MAGISKBOOT" | grep -q "x86-64"; then
+          cp "$MAGISKBOOT" ./magiskboot
+          else
+            curl -fL --retry 3 -s "https://github.com/topjohnwu/Magisk/releases/download/v28.1/Magisk-v28.1.apk" -o magisk.apk
+            unzip -p magisk.apk lib/x86_64/libmagiskboot.so > ./magiskboot
+            rm -f magisk.apk
+          fi
           chmod +x magiskboot
 
           ./magiskboot unpack boot.img
