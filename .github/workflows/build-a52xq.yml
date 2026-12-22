@@ -219,7 +219,10 @@ jobs:
           curl -fSL --retry 3 "${BASE}/odm.new.dat.br" -o odm.new.dat.br
           curl -fSL --retry 3 "${BASE}/odm.transfer.list" -o odm.transfer.list
           curl -fSL --retry 3 "${BASE}/kernel-a52xq-custom.zip" -o kernel-a52xq-custom.zip
-          ROM_ZIP=$(ls -1 out/UN1CA*.zip 2>/dev/null | head -n 1)
+          ROM_ZIP=$(find out -maxdepth 2 -type f -name '*.zip' ! -name '*target-files*' -printf '%s %p\n' | sort -nr | head -n 1 | cut -d' ' -f2-)
+          echo "ROM_ZIP=$ROM_ZIP"
+          test -n "$ROM_ZIP"
+
           unzip -o "$ROM_ZIP" boot.img dynamic_partitions_op_list
           mkdir -p ak3_tmp
           unzip -q kernel-a52xq-custom.zip -d ak3_tmp
