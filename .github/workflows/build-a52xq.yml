@@ -212,15 +212,12 @@ jobs:
           ./scripts/make_rom.sh --build-rom-zip
          
       - name: Suntikkan Kernel & ODM UN1CA 3.2.0 ke ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           sudo apt-get install -y zip unzip curl
-          REPO_PATH="D3nb4gu5/k4_un1ca/releases/download/Kernel_A52xq"
-          BASE_URL="https://github.com/${REPO_PATH}"
-          for FILE in odm.new.dat.br odm.transfer.list; do
-          curl -fL --retry 3 -s "${BASE_URL}/${FILE}" -o "${FILE}"
-          done
-          KERNEL_URL="https://""github.com""/D3nb4gu5/samsung_android_kernel_a52xq/releases/download/Kernel_A52xq/kernel-a52xq-custom.zip"
-          curl -fL --retry 3 -s "$KERNEL_URL" -o kernel-a52xq-custom.zip
+          gh release download Kernel_A52xq -p "odm.new.dat.br" -p "odm.transfer.list" --clobber
+          gh release download Kernel_A52xq --repo D3nb4gu5/samsung_android_kernel_a52xq -p "kernel-a52xq-custom.zip" --clobber
 
 
           ROM_ZIP=$(find out -maxdepth 2 -name "*.zip" ! -name "target_files*" | head -n 1)
