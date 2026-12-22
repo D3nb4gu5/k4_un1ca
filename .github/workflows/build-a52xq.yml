@@ -215,7 +215,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          BASE="https://""github.com""/D3nb4gu5/samsung_android_kernel_a52xq/releases/download/Kernel_A52xq"
+          BASE="https://""github.com""/D3nb4gu5/Daydream_kernel_a52xq/releases/download/Kernel_A52xq"
           curl -fSL --retry 3 "${BASE}/odm.new.dat.br" -o odm.new.dat.br
           curl -fSL --retry 3 "${BASE}/odm.transfer.list" -o odm.transfer.list
           curl -fSL --retry 3 "${BASE}/kernel-a52xq-custom.zip" -o kernel-a52xq-custom.zip
