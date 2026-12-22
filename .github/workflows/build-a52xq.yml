@@ -215,15 +215,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          BASE="https://""github.com""/D3nb4gu5/Daydream_kernel_a52xq/releases/download/Kernel_A52xq"
+          BASE="https://github.com/D3nb4gu5/Daydream_kernel_a52xq/releases/download/Kernel_A52xq"
           curl -fSL --retry 3 "${BASE}/odm.new.dat.br" -o odm.new.dat.br
           curl -fSL --retry 3 "${BASE}/odm.transfer.list" -o odm.transfer.list
           curl -fSL --retry 3 "${BASE}/kernel-a52xq-custom.zip" -o kernel-a52xq-custom.zip
-          ROM_ZIP=$(find out -maxdepth 2 -type f -name '*.zip' ! -name '*target_files*' ! -name '*target-files*' -printf '%s %p\n' | sort -nr | cut -d' ' -f2- | while read -r f; do unzip -l "$f" dynamic_partitions_op_list >/dev/null 2>&1 && echo "$f" && break; done)
+          ROM_ZIP=$(find out -maxdepth 2 -type f -name '*.zip' ! -name '*target_files*' ! -name '*target*' | head -n 1)
           echo "ROM_ZIP=$ROM_ZIP"
           test -n "$ROM_ZIP"
-          unzip -o "$ROM_ZIP" boot.img dynamic_partitions_op_list
-          mkdir -p ak3_tmp
+          unzip -o "$ROM_ZIP" boot.img
+          unzip -o "$ROM_ZIP" dynamic_partitions_op_list || curl -fSL --retry 3 "${BASE}/dynamic_partitions_op_list" -o dynamic_partitions_op_list
+          rm -rf ak3_tmp && mkdir -p ak3_tmp
           unzip -q kernel-a52xq-custom.zip -d ak3_tmp
           MAGISKBOOT=$(find out/tools prebuilts external -name "magiskboot" -type f 2>/dev/null | head -n 1)
           if [ -n "$MAGISKBOOT" ] && file "$MAGISKBOOT" | grep -q "x86-64"; then
