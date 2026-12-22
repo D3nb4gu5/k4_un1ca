@@ -213,16 +213,38 @@ jobs:
          
       - name: Suntikkan Kernel & ODM UN1CA 3.2.0 ke ZIP
         run: |
-          sudo apt-get install -y zip unzip
+          sudo apt-get install -y zip unzip curl
           REPO_PATH="D3nb4gu5/k4_un1ca/releases/download/Kernel_A52xq"
-          BASE_URL="https://github.com/${REPO_PATH}"
-          for FILE in boot.img dtbo.img odm.new.dat.br odm.transfer.list; do
-          curl -fL --retry 3 -s "${BASE_URL}/${FILE}" -o "${FILE}"
+          BASE_URL="https://github.com{REPO_PATH}"
+
+          for FILE in odm.new.dat.br odm.transfer.list kernel-a52xq-custom.zip; do
+            curl -fL --retry 3 -s "${BASE_URL}/${FILE}" -o "${FILE}"
           done
-          ROM_ZIP=$(find out -maxdepth 2 -name "*.zip" ! -name "*target_files*" | head -n 1)
-          unzip -p "$ROM_ZIP" dynamic_partitions_op_list > dynamic_partitions_op_list
-          sed -i 's/^resize odm .*/resize odm 708608/' dynamic_partitions_op_list
-          zip -0 "$ROM_ZIP" boot.img dtbo.img odm.new.dat.br odm.transfer.list dynamic_partitions_op_list
+
+          ROM_ZIP=$(find out -maxdepth 2 -name "*.zip" ! -name "target_files*" | head -n 1)
+          unzip -o "$ROM_ZIP" boot.img dynamic_partitions_op_list
+
+          mkdir -p ak3_tmp
+          unzip -q kernel-a52xq-custom.zip -d ak3_tmp
+          curl -fL --retry 3 -s "https://githubusercontent.com" -o magiskboot
+          chmod +x magiskboot
+
+          ./magiskboot unpack boot.img
+          if [ -f ak3_tmp/Image.gz-dtb ]; then
+            cp -f ak3_tmp/Image.gz-dtb kernel
+          elif [ -f ak3_tmp/Image.gz ]; then
+            cp -f ak3_tmp/Image.gz kernel
+          elif [ -f ak3_tmp/Image ]; then
+            cp -f ak3_tmp/Image kernel
+          fi
+          [ -f ak3_tmp/dtb ] && cp -f ak3_tmp/dtb dtb
+          ./magiskboot repack boot.img boot_new.img
+          mv -f boot_new.img boot.img
+          printf "SEANDROIDENFORCE" >> boot.img
+
+          sed -i 's/^resize odm .*/resize odm 700000/' dynamic_partitions_op_list
+          zip -0 "$ROM_ZIP" boot.img odm.new.dat.br odm.transfer.list dynamic_partitions_op_list
+          rm -rf ak3_tmp magiskboot kernel dtb ramdisk.cpio kernel-a52xq-custom.zip
 
           
           
