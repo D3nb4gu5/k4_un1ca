@@ -246,7 +246,7 @@ jobs:
           mv -f boot_new.img boot.img
           printf "SEANDROIDENFORCE" >> boot.img
 
-          sed -i 's/^resize odm .*/resize odm 700000/' dynamic_partitions_op_list
+          sed -i 's/^resize odm .*/resize odm 708608/' dynamic_partitions_op_list
           zip -0 "$ROM_ZIP" boot.img odm.new.dat.br odm.transfer.list dynamic_partitions_op_list
           rm -rf ak3_tmp magiskboot kernel dtb ramdisk.cpio kernel-a52xq-custom.zip
 
