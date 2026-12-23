@@ -254,6 +254,21 @@ jobs:
             cp -f ak3_tmp/Image kernel
           fi
           [ -f ak3_tmp/dtb ] && cp -f ak3_tmp/dtb dtb
+          if [ -f ramdisk.cpio ]; then
+          rm -rf rd_tmp && mkdir -p rd_tmp
+          (
+          cd rd_tmp
+          cpio -idm < ../ramdisk.cpio
+          for f in $(find . -name "fstab.*"); do
+          grep -qE '^(system|system_ext|product|vendor|odm)[[:space:]].*[[:space:]]erofs[[:space:]]' "$f" && continue
+          sed -i '/^\(system\|system_ext\|product\|vendor\|odm\)[[:space:]]\+.*[[:space:]]ext4[[:space:]]/{h;s/[[:space:]]ext4[[:space:]]/ erofs /;G}' "$f"
+          echo "Patched ramdisk fstab: $f"
+          done
+          find . | cpio -H newc -o > ../ramdisk.cpio
+          )
+          rm -rf rd_tmp
+          fi
+
           ./magiskboot repack boot.img boot_new.img
           mv -f boot_new.img boot.img
           printf "SEANDROIDENFORCE" >> boot.img
