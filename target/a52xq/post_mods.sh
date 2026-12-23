@@ -113,3 +113,8 @@ unset FFX FFN k
 source "$SRC_DIR/target/$TARGET_CODENAME/post_mods.d/device_image_a52xq.sh"
 # Override kernel BPF version for Android 17 compatibility on 4.19
 SET_PROP "product" "ro.bpf.kver_override" "5.10.239"
+for f in "$WORK_DIR/vendor/etc/fstab.default" "$WORK_DIR/vendor/etc/fstab.emmc"; do
+  [ -f "$f" ] || continue
+  grep -qE '^(system|system_ext|product|vendor|odm)[[:space:]].*[[:space:]]erofs[[:space:]]' "$f" && continue
+  sed -i '/^\(system\|system_ext\|product\|vendor\|odm\)[[:space:]]\+.*[[:space:]]ext4[[:space:]]/{h;s/[[:space:]]ext4[[:space:]]/ erofs /;G}' "$f"
+done
