@@ -226,15 +226,12 @@ jobs:
           KERNEL_ZIP="kernel-a52xq-noksu.zip"
           fi
           echo "Mengunduh kernel: $KERNEL_ZIP"
-          curl -fSL --retry 3 "${BASE}/odm.new.dat.br" -o odm.new.dat.br
-          curl -fSL --retry 3 "${BASE}/odm.transfer.list" -o odm.transfer.list
           curl -fSL --retry 3 "${BASE}/${KERNEL_ZIP}" -o "$KERNEL_ZIP"
 
           ROM_ZIP=$(find out -maxdepth 2 -type f -name '*.zip' ! -name '*target_files*' ! -name '*target*' | head -n 1)
           echo "ROM_ZIP=$ROM_ZIP"
           test -n "$ROM_ZIP"
           unzip -o "$ROM_ZIP" boot.img
-          unzip -o "$ROM_ZIP" dynamic_partitions_op_list || curl -fSL --retry 3 "${BASE}/dynamic_partitions_op_list" -o dynamic_partitions_op_list
           rm -rf ak3_tmp && mkdir -p ak3_tmp
           unzip -q "$KERNEL_ZIP" -d ak3_tmp
 
@@ -260,9 +257,7 @@ jobs:
           ./magiskboot repack boot.img boot_new.img
           mv -f boot_new.img boot.img
           printf "SEANDROIDENFORCE" >> boot.img
-
-          sed -i 's/^resize odm .*/resize odm 708608/' dynamic_partitions_op_list
-          zip -0 "$ROM_ZIP" boot.img odm.new.dat.br odm.transfer.list dynamic_partitions_op_list
+          zip -0 "$ROM_ZIP" boot.img
           rm -rf ak3_tmp magiskboot kernel dtb ramdisk.cpio "$KERNEL_ZIP"
 
                     
