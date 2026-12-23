@@ -1,3 +1,5 @@
+name: Build ROM (a52xq)
+
 on:
   workflow_dispatch:
     inputs:
