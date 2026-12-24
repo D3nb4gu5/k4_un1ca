@@ -207,10 +207,10 @@ jobs:
          
           # Bypass reboot_on_failure pada bpfloader Android 17 untuk kompatibilitas Kernel 4.19
           mkdir -p unica/mods/bpf_fix
+          printf 'id=bpf_fix\nname=BPF Fix\nauthor=local\ndescription=Remove reboot_on_failure\n' > unica/mods/bpf_fix/module.prop
           printf '%s\n' \
             'find "$WORK_DIR" -name "*bpf*.rc" -exec sed -i "/reboot_on_failure/d" {} +' \
             > unica/mods/bpf_fix/customize.sh
-
          
           # Ubah ABORT menjadi peringatan kuning (LOGW) pada patches yang tidak disupport hardware a52xq
           for PATCH in spen ese saiv legacy camera dvfs nfc bluetooth; do
