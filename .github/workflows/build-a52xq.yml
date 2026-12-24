@@ -204,7 +204,20 @@ jobs:
          for MOD in preload bootanim bootsound callsounds monotype device_image miracle outdoor pinconfirm multiuser gamesprops tweaks settings daagent debug pif keybox hma; do
           [ -f "unica/mods/${MOD}/customize.sh" ] && sed -i 's/ABORT "/LOGW "/g' "unica/mods/${MOD}/customize.sh"
           done
-          
+          # Bypass reboot_on_failure pada bpfloader Android 17 untuk kompatibilitas Kernel 4.19
+          cat << 'EOF' >> unica/mods/bt/customize.sh
+          if [ -f "$WORK_DIR/system/system/etc/init/bpfloader.rc" ]; then
+              sed -i '/reboot_on_failure/d' "$WORK_DIR/system/system/etc/init/bpfloader.rc"
+          fi
+          if [ -f "$WORK_DIR/system/system/etc/init/netbpfload.rc" ]; then
+              sed -i '/reboot_on_failure/d' "$WORK_DIR/system/system/etc/init/netbpfload.rc"
+          fi
+          for rc in "$WORK_DIR/system/system/etc/init/"*bpf*.rc "$WORK_DIR/system_ext/etc/init/"*bpf*.rc; do
+              [ -f "$rc" ] && sed -i '/reboot_on_failure/d' "$rc"
+          done
+          EOF
+
+         
           # Ubah ABORT menjadi peringatan kuning (LOGW) pada patches yang tidak disupport hardware a52xq
           for PATCH in spen ese saiv legacy camera dvfs nfc bluetooth; do
           [ -f "unica/patches/${PATCH}/customize.sh" ] && sed -i 's/ABORT "/LOGW "/g' "unica/patches/${PATCH}/customize.sh"
@@ -215,7 +228,7 @@ jobs:
           export ALLOW_NO_PROFMAN=true
           ./scripts/make_rom.sh --build-rom-zip
          
-      - name: Inject kernel Daydream
+      - name: Inject Daydream Kernel
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
