@@ -204,18 +204,12 @@ jobs:
          for MOD in preload bootanim bootsound callsounds monotype device_image miracle outdoor pinconfirm multiuser gamesprops tweaks settings daagent debug pif keybox hma; do
           [ -f "unica/mods/${MOD}/customize.sh" ] && sed -i 's/ABORT "/LOGW "/g' "unica/mods/${MOD}/customize.sh"
           done
+         
           # Bypass reboot_on_failure pada bpfloader Android 17 untuk kompatibilitas Kernel 4.19
-          cat << 'EOF' >> unica/mods/bt/customize.sh
-          if [ -f "$WORK_DIR/system/system/etc/init/bpfloader.rc" ]; then
-              sed -i '/reboot_on_failure/d' "$WORK_DIR/system/system/etc/init/bpfloader.rc"
-          fi
-          if [ -f "$WORK_DIR/system/system/etc/init/netbpfload.rc" ]; then
-              sed -i '/reboot_on_failure/d' "$WORK_DIR/system/system/etc/init/netbpfload.rc"
-          fi
-          for rc in "$WORK_DIR/system/system/etc/init/"*bpf*.rc "$WORK_DIR/system_ext/etc/init/"*bpf*.rc; do
-              [ -f "$rc" ] && sed -i '/reboot_on_failure/d' "$rc"
-          done
-          EOF
+          mkdir -p unica/mods/bpf_fix
+          printf '%s\n' \
+            'find "$WORK_DIR" -name "*bpf*.rc" -exec sed -i "/reboot_on_failure/d" {} +' \
+            > unica/mods/bpf_fix/customize.sh
 
          
           # Ubah ABORT menjadi peringatan kuning (LOGW) pada patches yang tidak disupport hardware a52xq
