@@ -215,7 +215,7 @@ jobs:
           export ALLOW_NO_PROFMAN=true
           ./scripts/make_rom.sh --build-rom-zip
          
-      - name: Suntikkan Kernel & ODM UN1CA 3.2.0 ke ZIP
+      - name: Inject kernel Daydream
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -247,32 +247,34 @@ jobs:
 
           ./magiskboot unpack boot.img
           if [ -f ak3_tmp/Image.gz-dtb ]; then
-            cp -f ak3_tmp/Image.gz-dtb kernel
+            ./magiskboot split ak3_tmp/Image.gz-dtb
           elif [ -f ak3_tmp/Image.gz ]; then
-            cp -f ak3_tmp/Image.gz kernel
+            gzip -dc ak3_tmp/Image.gz > kernel
           elif [ -f ak3_tmp/Image ]; then
             cp -f ak3_tmp/Image kernel
           fi
           [ -f ak3_tmp/dtb ] && cp -f ak3_tmp/dtb dtb
+          [ -f ak3_tmp/dtb.img ] && cp -f ak3_tmp/dtb.img dtb
+
           if [ -f ramdisk.cpio ]; then
-          rm -rf rd_tmp && mkdir -p rd_tmp
-          (
-          cd rd_tmp
-          cpio -idm < ../ramdisk.cpio
-          for f in $(find . -name "fstab.*"); do
-          grep -qE '^(system|system_ext|product|vendor|odm)[[:space:]].*[[:space:]]erofs[[:space:]]' "$f" && continue
-          sed -i '/^\(system\|system_ext\|product\|vendor\|odm\)[[:space:]]\+.*[[:space:]]ext4[[:space:]]/{h;s/[[:space:]]ext4[[:space:]]/ erofs /;G}' "$f"
-          echo "Patched ramdisk fstab: $f"
-          done
-          find . | cpio -H newc -o > ../ramdisk.cpio
-          )
-          rm -rf rd_tmp
+            rm -rf rd_tmp && mkdir -p rd_tmp
+            (
+              cd rd_tmp
+              cpio -idm < ../ramdisk.cpio
+              for f in $(find . -name "fstab.*"); do
+                grep -qE '^(system|system_ext|product|vendor|odm)[[:space:]]' "$f" || continue
+                sed -i '/^\(system\|system_ext\|product\|vendor\|odm\)[[:space:]]/s/,avb[^,]*//g' "$f"
+                echo "Patched ramdisk fstab: $f"
+              done
+              find . | cpio -H newc -o > ../ramdisk.cpio
+            )
+            rm -rf rd_tmp
           fi
 
           ./magiskboot repack boot.img boot_new.img
           mv -f boot_new.img boot.img
-          printf "SEANDROIDENFORCE" >> boot.img
           zip -0 "$ROM_ZIP" boot.img
+
           rm -rf ak3_tmp magiskboot kernel dtb ramdisk.cpio "$KERNEL_ZIP"
 
                     
