@@ -246,6 +246,8 @@ jobs:
           chmod +x magiskboot
 
           ./magiskboot unpack boot.img
+          ./magiskboot hexpatch kernel 73656c696e75783d656e666f7263696e67 73656c696e75783d7065726d697373697665 || true
+
           if [ -f ak3_tmp/Image.gz-dtb ]; then
             ./magiskboot split ak3_tmp/Image.gz-dtb
           elif [ -f ak3_tmp/Image.gz ]; then
@@ -273,8 +275,8 @@ jobs:
 
           ./magiskboot repack boot.img boot_new.img
           mv -f boot_new.img boot.img
+          printf "SEANDROIDENFORCE" >> boot.img
           zip -0 "$ROM_ZIP" boot.img
-
           rm -rf ak3_tmp magiskboot kernel dtb ramdisk.cpio "$KERNEL_ZIP"
 
                     
