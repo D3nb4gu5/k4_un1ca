@@ -114,6 +114,7 @@ source "$SRC_DIR/target/$TARGET_CODENAME/post_mods.d/device_image_a52xq.sh"
 # Override kernel BPF version for Android 17 compatibility on 4.19
 SET_PROP "product" "ro.bpf.kver_override" "5.10.239"
 rm -f "$WORK_DIR/system/system/apex/com.android.virt.apex" "$WORK_DIR/system/apex/com.android.virt.apex"
+find "$WORK_DIR" \( -iname "*virt*.apex" -o -iname "*virt*.capex" \) -print -delete
 
 for f in "$WORK_DIR/vendor/etc/fstab.default" "$WORK_DIR/vendor/etc/fstab.emmc"; do
   [ -f "$f" ] || continue
