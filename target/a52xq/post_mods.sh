@@ -236,25 +236,51 @@ EOF
     patchelf --add-needed libcrypto_sk_shim.so "$KM_HELPER" \
         || ABORT "post_mods: gagal patch DT_NEEDED libkeymaster_helper.so"
     rm -f /tmp/sk_shim.c
-
-    V_FC="$WORK_DIR/vendor/etc/selinux/vendor_file_contexts"
-    if [ -f "$V_FC" ] && ! grep -q "libcrypto_sk_shim\.so" "$V_FC"; then
-        printf '/vendor/lib64/libcrypto_sk_shim\\.so u:object_r:vendor_file:s0\n' >> "$V_FC"
-    fi
-        V_FC="$WORK_DIR/vendor/etc/selinux/vendor_file_contexts"
-    if [ -f "$V_FC" ] && ! grep -q "libcrypto_sk_shim\.so" "$V_FC"; then
-        printf '/vendor/lib64/libcrypto_sk_shim\\.so u:object_r:vendor_file:s0\n' >> "$V_FC"
-    fi
-
-    V_FS_CFG="$WORK_DIR/configs/fs_config-vendor"
-    if [ -f "$V_FS_CFG" ] && ! grep -q "vendor/lib64/libcrypto_sk_shim\.so" "$V_FS_CFG"; then
-        printf 'vendor/lib64/libcrypto_sk_shim.so 0 0 644 capabilities=0x0\n' >> "$V_FS_CFG"
-    fi
-
-    V_FC_CFG="$WORK_DIR/configs/file_context-vendor"
-    if [ -f "$V_FC_CFG" ] && ! grep -q "libcrypto_sk_shim\.so" "$V_FC_CFG"; then
-        printf '/vendor/lib64/libcrypto_sk_shim\\.so u:object_r:vendor_file:s0\n' >> "$V_FC_CFG"
-    fi
 fi
-unset KM_HELPER V_FC V_FS_CFG V_FC_CFG
 
+V_FC="$WORK_DIR/vendor/etc/selinux/vendor_file_contexts"
+V_FS_CFG="$WORK_DIR/configs/fs_config-vendor"
+V_FC_CFG="$WORK_DIR/configs/file_context-vendor"
+
+add_vendor_lib_meta() {
+    local lib="$1"
+    local esc="${lib//./\\.}"
+    if [ -f "$V_FC" ] && ! grep -q "$esc" "$V_FC"; then
+        printf '/vendor/lib64/%s u:object_r:vendor_file:s0\n' "$esc" >> "$V_FC"
+    fi
+    if [ -f "$V_FS_CFG" ] && ! grep -q "vendor/lib64/$esc" "$V_FS_CFG"; then
+        printf 'vendor/lib64/%s 0 0 644 capabilities=0x0\n' "$lib" >> "$V_FS_CFG"
+    fi
+    if [ -f "$V_FC_CFG" ] && ! grep -q "$esc" "$V_FC_CFG"; then
+        printf '/vendor/lib64/%s u:object_r:vendor_file:s0\n' "$esc" >> "$V_FC_CFG"
+    fi
+}
+
+[ -f "$WORK_DIR/vendor/lib64/libcrypto_sk_shim.so" ] && add_vendor_lib_meta "libcrypto_sk_shim.so"
+
+for _pass in 1 2 3; do
+    ADDED=0
+    for lib in $(readelf -h -d "$WORK_DIR"/vendor/bin/hw/* "$WORK_DIR"/vendor/lib64/*.so 2>/dev/null \
+        | awk '/Class:/{is64=($2=="ELF64")} is64 && /NEEDED.*@.*\.so/{match($0,/\[[^]]+\]/); print substr($0,RSTART+1,RLENGTH-2)}' \
+        | sort -u); do
+        [ -e "$WORK_DIR/vendor/lib64/$lib" ] && continue
+        for src_dir in \
+            "$WORK_DIR/system/system/lib64" \
+            "$WORK_DIR/system/lib64" \
+            "$WORK_DIR/system_ext/lib64" \
+            "$WORK_DIR/system/system/system_ext/lib64"; do
+            if [ -f "$src_dir/$lib" ]; then
+                cp -f "$src_dir/$lib" "$WORK_DIR/vendor/lib64/$lib"
+                chmod 0644 "$WORK_DIR/vendor/lib64/$lib"
+                add_vendor_lib_meta "$lib"
+                LOG "- Copied missing 64-bit HIDL lib: $lib"
+                ADDED=1
+                break
+            fi
+        done
+    done
+    [ "$ADDED" -eq 0 ] && break
+done
+
+unset -f add_vendor_lib_meta
+unset KM_HELPER V_FC V_FS_CFG V_FC_CFG _pass ADDED lib src_dir
