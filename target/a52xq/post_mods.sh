@@ -133,37 +133,104 @@ for f in "$WORK_DIR/vendor/etc/fstab.default" "$WORK_DIR/vendor/etc/fstab.emmc";
     { print }
   ' "$f" > "${f}.new" && mv -f "${f}.new" "$f"
 done
-# Shim wrapper simbol sk_* lama yang dihapus di libcrypto.so source baru (untuk libkeymaster_helper.so)
+# Shim mandiri untuk 7 simbol sk_* lama yang dibutuhkan /vendor/lib64/libkeymaster_helper.so
 KM_HELPER="$WORK_DIR/vendor/lib64/libkeymaster_helper.so"
 if [ -f "$KM_HELPER" ]; then
-    LOG "- Patching libkeymaster_helper.so with libcrypto_sk_shim.so"
+    LOG "- Patching libkeymaster_helper.so with standalone libcrypto_sk_shim.so"
     cat << 'EOF' > /tmp/sk_shim.c
 #include <stddef.h>
 
-extern void *OPENSSL_sk_delete(void *st, int loc);
-extern void *OPENSSL_sk_new_null(void);
-extern int OPENSSL_sk_num(const void *st);
-extern void OPENSSL_sk_pop_free(void *st, void (*func)(void *));
-extern void OPENSSL_sk_pop_free_ex(void *st, void (*call_free_func)(void (*)(void *), void *), void (*free_func)(void *));
-extern int OPENSSL_sk_push(void *st, const void *data);
-extern void *OPENSSL_sk_value(const void *st, int i);
+extern void *malloc(size_t size);
+extern void *realloc(void *ptr, size_t size);
+extern void free(void *ptr);
 
-void *sk_delete(void *st, int loc) { return OPENSSL_sk_delete(st, loc); }
-void *sk_new_null(void) { return OPENSSL_sk_new_null(); }
-int sk_num(const void *st) { return OPENSSL_sk_num(st); }
-void sk_pop_free(void *st, void (*func)(void *)) { OPENSSL_sk_pop_free(st, func); }
-void sk_pop_free_ex(void *st, void (*call_free_func)(void (*)(void *), void *), void (*free_func)(void *)) {
-    OPENSSL_sk_pop_free_ex(st, call_free_func, free_func);
+typedef struct {
+    size_t num;
+    void **data;
+    int sorted;
+    size_t num_alloc;
+    void *comp;
+} KM_STACK;
+
+void *sk_new_null(void) {
+    KM_STACK *st = (KM_STACK *)malloc(sizeof(KM_STACK));
+    if (!st) return NULL;
+    st->num = 0;
+    st->data = NULL;
+    st->sorted = 0;
+    st->num_alloc = 0;
+    st->comp = NULL;
+    return st;
 }
-int sk_push(void *st, const void *data) { return OPENSSL_sk_push(st, data); }
-void *sk_value(const void *st, int i) { return OPENSSL_sk_value(st, i); }
+
+size_t sk_num(const void *p) {
+    const KM_STACK *st = (const KM_STACK *)p;
+    return st ? st->num : 0;
+}
+
+void *sk_value(const void *p, size_t i) {
+    const KM_STACK *st = (const KM_STACK *)p;
+    if (!st || i >= st->num) return NULL;
+    return st->data[i];
+}
+
+size_t sk_push(void *p, void *data) {
+    KM_STACK *st = (KM_STACK *)p;
+    if (!st) return 0;
+    if (st->num == st->num_alloc) {
+        size_t next = st->num_alloc ? st->num_alloc * 2 : 4;
+        void **buf = (void **)realloc(st->data, next * sizeof(void *));
+        if (!buf) return 0;
+        st->data = buf;
+        st->num_alloc = next;
+    }
+    st->data[st->num++] = data;
+    st->sorted = 0;
+    return st->num;
+}
+
+void *sk_delete(void *p, size_t where) {
+    KM_STACK *st = (KM_STACK *)p;
+    if (!st || where >= st->num) return NULL;
+    void *ret = st->data[where];
+    for (size_t i = where + 1; i < st->num; i++) {
+        st->data[i - 1] = st->data[i];
+    }
+    st->num--;
+    return ret;
+}
+
+void sk_pop_free_ex(void *p, void (*call_free_func)(void (*)(void *), void *), void (*free_func)(void *)) {
+    KM_STACK *st = (KM_STACK *)p;
+    if (!st) return;
+    for (size_t i = 0; i < st->num; i++) {
+        if (st->data[i] && call_free_func && free_func) {
+            call_free_func(free_func, st->data[i]);
+        }
+    }
+    free(st->data);
+    free(st);
+}
+
+void sk_pop_free(void *p, void (*func)(void *)) {
+    KM_STACK *st = (KM_STACK *)p;
+    if (!st) return;
+    for (size_t i = 0; i < st->num; i++) {
+        if (st->data[i] && func) {
+            func(st->data[i]);
+        }
+    }
+    free(st->data);
+    free(st);
+}
 EOF
 
     aarch64-linux-gnu-gcc -shared -fPIC -O2 -nostdlib \
         -Wl,-soname,libcrypto_sk_shim.so \
-        -Wl,--unresolved-symbols=ignore-in-shared-libs \
+        -Wl,--unresolved-symbols=ignore-all \
         /tmp/sk_shim.c -o "$WORK_DIR/vendor/lib64/libcrypto_sk_shim.so" \
         || ABORT "post_mods: gagal kompilasi libcrypto_sk_shim.so"
+
 
     chmod 0644 "$WORK_DIR/vendor/lib64/libcrypto_sk_shim.so"
     patchelf --add-needed libcrypto_sk_shim.so "$KM_HELPER" \
