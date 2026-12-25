@@ -115,6 +115,18 @@ source "$SRC_DIR/target/$TARGET_CODENAME/post_mods.d/device_image_a52xq.sh"
 SET_PROP "product" "ro.bpf.kver_override" "5.10.239"
 for f in "$WORK_DIR/vendor/etc/fstab.default" "$WORK_DIR/vendor/etc/fstab.emmc"; do
   [ -f "$f" ] || continue
-  grep -qE '^(system|system_ext|product|vendor|odm)[[:space:]].*[[:space:]]erofs[[:space:]]' "$f" && continue
-  sed -i '/^\(system\|system_ext\|product\|vendor\|odm\)[[:space:]]\+.*[[:space:]]ext4[[:space:]]/{h;s/[[:space:]]ext4[[:space:]]/ erofs /;G}' "$f"
+  awk '
+    /^(system|system_ext|product|vendor|odm)[[:space:]]/ {
+      key = $1 "|" $2
+      if (seen[key]++) next
+      line_erofs = $0
+      sub(/[[:space:]](ext4|erofs)[[:space:]]/, "\terofs\t", line_erofs)
+      line_ext4 = $0
+      sub(/[[:space:]](ext4|erofs)[[:space:]]/, "\text4\t", line_ext4)
+      print line_erofs
+      print line_ext4
+      next
+    }
+    { print }
+  ' "$f" > "${f}.new" && mv -f "${f}.new" "$f"
 done
