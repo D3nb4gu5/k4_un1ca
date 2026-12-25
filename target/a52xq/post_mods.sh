@@ -1,4 +1,4 @@
-# Runs after unica/mods (see unica/mods/zz_target). Undo miracle floating features the A52s can't back.
+# Runs after unica/mods (see unica/mods/zz_target). Undo miracle floating features the A52xq can't back.
 
 # k4: MMFW_SUPPORT_PHOTOHDR (set by miracle) is kept. The camera reads it as SUPPORT_JPEGR_PICTURE_FORMAT and then saves
 # Ultra HDR photos (JPEG + gain map) instead of plain SDR JPEGs; testers saw their photos "end up SDR". The panel has no
