@@ -238,6 +238,13 @@ jobs:
           ROM_ZIP=$(find out -maxdepth 2 -type f -name '*.zip' ! -name '*target_files*' ! -name '*target*' | head -n 1)
           echo "ROM_ZIP=$ROM_ZIP"
           test -n "$ROM_ZIP"
+          
+          unzip -p "$ROM_ZIP" META-INF/com/google/android/updater-script \
+            | sed 's/ui_print("Source: ");/ui_print("Source: S26 Ultra (SM-S948B)");/; s/ui_print("Target: ");/ui_print("Target: Galaxy A52 5G (SM-A526B)");/' \
+            > updater-script
+          mkdir -p META-INF/com/google/android && mv -f updater-script META-INF/com/google/android/updater-script
+          zip -u "$ROM_ZIP" META-INF/com/google/android/updater-script
+          rm -rf META-INF
           unzip -o "$ROM_ZIP" boot.img
           rm -rf ak3_tmp && mkdir -p ak3_tmp
           unzip -q "$KERNEL_ZIP" -d ak3_tmp
