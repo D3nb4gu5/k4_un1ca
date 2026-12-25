@@ -45,10 +45,20 @@ jobs:
           echo -n "${{ secrets.PLATFORM_KEY_PEM }}" | base64 --decode > security/un1ca_platform.x509.pem
 
       - name: Set up JDK 21
+        id: jdk_zulu
+        continue-on-error: true
         uses: actions/setup-java@v5
         with:
-          distribution: 'temurin'
+          distribution: zulu
           java-version: '21'
+
+      - name: Set up JDK 21 (fallback)
+        if: steps.jdk_zulu.outcome != 'success'
+        uses: actions/setup-java@v5
+        with:
+          distribution: corretto
+          java-version: '21'
+
 
       - name: Free Disk Space (~25 GB)
         run: |
