@@ -4,9 +4,9 @@
 # Ultra HDR photos (JPEG + gain map) instead of plain SDR JPEGs; testers saw their photos "end up SDR". The panel has no
 # HDR headroom, so on the phone they look the same (Gallery/Google Photos request desiredHdrSdrRatio 1, measured
 # 2026-11-13, no brightness change); the HDR rendition shows on HDR screens the photo is shared to.
-# TalkBack AI image descriptions run on AICore/Gemini Nano, which has no SM7325 model
+# TalkBack AI image descriptions run on AICore/Gemini Nano, which has no SM7225 model
 SET_FLOATING_FEATURE_CONFIG "SEC_FLOATING_FEATURE_ACCESSIBILITY_SUPPORT_AI_CORE_IMAGE_DESCRIPTION" --delete
-# Game Booster "Touch response speed": secinputdev sends the TSP command set_fast_response, which the A52s stm_ts.ko
+# Game Booster "Touch response speed": secinputdev sends the TSP command set_fast_response, which the A52xq stm_ts.ko
 # doesn't implement (it has set_game_mode/glove_mode/set_sip_mode only, same module as stock); stock had no such option
 SET_FLOATING_FEATURE_CONFIG "SEC_FLOATING_FEATURE_GRAPHICS_SUPPORT_TOUCH_FAST_RESPONSE" --delete
 # Gallery natural-language search / "My favorite contents": their apps (MediaSearch, MFContents) are debloated (CPU-only
@@ -38,15 +38,15 @@ SET_FLOATING_FEATURE_CONFIG "SEC_FLOATING_FEATURE_GENAI_SUPPORT_TIME_WEATHER_WAL
 # rate (games start at 60); the __floating_feature fallback derives 120 from the panel's default refresh rate.
 SET_FLOATING_FEATURE_CONFIG "SEC_FLOATING_FEATURE_GRAPHICS_SUPPORT_GAME_SERVER_POLICY_QUERIES" --delete
 SET_FLOATING_FEATURE_CONFIG "SEC_FLOATING_FEATURE_GRAPHICS_CONFIG_GAME_DEFAULT_FRAMERATE" "60"
-# Game Booster "Allow more heat" / manual performance routine (S26U only, stock A52s has neither): GameTools then sends
-# SSRM per-mode SIOP levels (setSIOPMode / each_siop_mode) that siop_a52xq_sm7325.xml does not define, so the toggle is
+# Game Booster "Allow more heat" / manual performance routine (S26U only, stock A52xq has neither): GameTools then sends
+# SSRM per-mode SIOP levels (setSIOPMode / each_siop_mode) that siop_a52xq_sm7225.xml does not define, so the toggle is
 # either a no-op or lifts the skin-temperature caps on a phone with no vapour chamber.
 SET_FLOATING_FEATURE_CONFIG "SEC_FLOATING_FEATURE_GRAPHICS_CONFIG_GAMEBOOSTER_MORE_HEAT" --delete
 SET_FLOATING_FEATURE_CONFIG "SEC_FLOATING_FEATURE_GRAPHICS_SUPPORT_GAMEBOOSTER_MANUAL_ROUTINE" --delete
 
 # Game Booster "Pause USB Power Delivery" (pass-through charging): BatteryService writes /sys/class/power_supply/
 # battery/pass_through, which only the bone-machine kernel provides (k4 patch 0008 holds the charger in
-# CHARGING_OFF while set). The stock A52s kernel has no such node, so only offer it with our kernel.
+# CHARGING_OFF while set). The stock A52xq kernel has no such node, so only offer it with our kernel.
 # Glasses (XR projected) support from the S26U Miracle features: no glasses app on this port (feature audit 2026-10-16 F7)
 SET_FLOATING_FEATURE_CONFIG "SEC_FLOATING_FEATURE_COMMON_SUPPORT_WEARABLE_GLASSES" --delete
 
@@ -70,7 +70,7 @@ unset FF_XML
 # Google APEXes byte-identical to the source firmware (target/a52xq/patches/play_system_updates): checked here, after
 # every other patch and mod, so nothing that runs later can re-sign or rebuild one unnoticed
 
-# Default font size: the A52s floating feature value 3 was an index into the stock A52s 7-step table; One UI 9's
+# Default font size: the A52xq floating feature value 3 was an index into the stock A52s 7-step table; One UI 9's
 # 9-step table makes it 1.08x (the S26U ships 2 = 1.0x). Keep the normal size as the default.
 SET_FLOATING_FEATURE_CONFIG "SEC_FLOATING_FEATURE_SETTINGS_CONFIG_DEFAULT_FONT_SIZE" "2"
 
