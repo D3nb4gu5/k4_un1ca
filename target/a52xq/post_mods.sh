@@ -241,5 +241,20 @@ EOF
     if [ -f "$V_FC" ] && ! grep -q "libcrypto_sk_shim\.so" "$V_FC"; then
         printf '/vendor/lib64/libcrypto_sk_shim\\.so u:object_r:vendor_file:s0\n' >> "$V_FC"
     fi
+        V_FC="$WORK_DIR/vendor/etc/selinux/vendor_file_contexts"
+    if [ -f "$V_FC" ] && ! grep -q "libcrypto_sk_shim\.so" "$V_FC"; then
+        printf '/vendor/lib64/libcrypto_sk_shim\\.so u:object_r:vendor_file:s0\n' >> "$V_FC"
+    fi
+
+    V_FS_CFG="$WORK_DIR/configs/fs_config-vendor"
+    if [ -f "$V_FS_CFG" ] && ! grep -q "vendor/lib64/libcrypto_sk_shim\.so" "$V_FS_CFG"; then
+        printf 'vendor/lib64/libcrypto_sk_shim.so 0 0 644 capabilities=0x0\n' >> "$V_FS_CFG"
+    fi
+
+    V_FC_CFG="$WORK_DIR/configs/file_context-vendor"
+    if [ -f "$V_FC_CFG" ] && ! grep -q "libcrypto_sk_shim\.so" "$V_FC_CFG"; then
+        printf '/vendor/lib64/libcrypto_sk_shim\\.so u:object_r:vendor_file:s0\n' >> "$V_FC_CFG"
+    fi
 fi
-unset KM_HELPER V_FC
+unset KM_HELPER V_FC V_FS_CFG V_FC_CFG
+
