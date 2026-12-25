@@ -266,19 +266,27 @@ jobs:
           [ -f ak3_tmp/dtb.img ] && cp -f ak3_tmp/dtb.img dtb
 
           if [ -f ramdisk.cpio ]; then
-            rm -rf rd_tmp && mkdir -p rd_tmp
-            (
-              cd rd_tmp
-              cpio -idm < ../ramdisk.cpio
-              for f in $(find . -name "fstab.*"); do
-                grep -qE '^(system|system_ext|product|vendor|odm)[[:space:]]' "$f" || continue
-                sed -i '/^\(system\|system_ext\|product\|vendor\|odm\)[[:space:]]/s/,avb[^,]*//g' "$f"
-                echo "Patched ramdisk fstab: $f"
-              done
-              find . | cpio -H newc -o > ../ramdisk.cpio
-            )
-            rm -rf rd_tmp
+            ./magiskboot cpio ramdisk.cpio "extract fstab.default fstab.default"
+            awk '
+              /^(system|system_ext|product|vendor|odm)[[:space:]]/ {
+                key = $1 "|" $2
+                if (seen[key]++) next
+                gsub(/,avb[^[:space:],]*/, "")
+                line_erofs = $0
+                sub(/[[:space:]](ext4|erofs)[[:space:]]/, "\terofs\t", line_erofs)
+                line_ext4 = $0
+                sub(/[[:space:]](ext4|erofs)[[:space:]]/, "\text4\t", line_ext4)
+                print line_erofs
+                print line_ext4
+                next
+              }
+              { print }
+            ' fstab.default > fstab.default.new
+            mv -f fstab.default.new fstab.default
+            ./magiskboot cpio ramdisk.cpio "add 0644 fstab.default fstab.default"
+            ./magiskboot cpio ramdisk.cpio test
           fi
+
 
           ./magiskboot repack boot.img boot_new.img
           mv -f boot_new.img boot.img
