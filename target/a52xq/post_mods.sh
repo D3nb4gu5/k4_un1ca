@@ -133,3 +133,46 @@ for f in "$WORK_DIR/vendor/etc/fstab.default" "$WORK_DIR/vendor/etc/fstab.emmc";
     { print }
   ' "$f" > "${f}.new" && mv -f "${f}.new" "$f"
 done
+# Shim wrapper simbol sk_* lama yang dihapus di libcrypto.so source baru (untuk libkeymaster_helper.so)
+KM_HELPER="$WORK_DIR/vendor/lib64/libkeymaster_helper.so"
+if [ -f "$KM_HELPER" ]; then
+    LOG "- Patching libkeymaster_helper.so with libcrypto_sk_shim.so"
+    cat << 'EOF' > /tmp/sk_shim.c
+#include <stddef.h>
+
+extern void *OPENSSL_sk_delete(void *st, int loc);
+extern void *OPENSSL_sk_new_null(void);
+extern int OPENSSL_sk_num(const void *st);
+extern void OPENSSL_sk_pop_free(void *st, void (*func)(void *));
+extern void OPENSSL_sk_pop_free_ex(void *st, void (*call_free_func)(void (*)(void *), void *), void (*free_func)(void *));
+extern int OPENSSL_sk_push(void *st, const void *data);
+extern void *OPENSSL_sk_value(const void *st, int i);
+
+void *sk_delete(void *st, int loc) { return OPENSSL_sk_delete(st, loc); }
+void *sk_new_null(void) { return OPENSSL_sk_new_null(); }
+int sk_num(const void *st) { return OPENSSL_sk_num(st); }
+void sk_pop_free(void *st, void (*func)(void *)) { OPENSSL_sk_pop_free(st, func); }
+void sk_pop_free_ex(void *st, void (*call_free_func)(void (*)(void *), void *), void (*free_func)(void *)) {
+    OPENSSL_sk_pop_free_ex(st, call_free_func, free_func);
+}
+int sk_push(void *st, const void *data) { return OPENSSL_sk_push(st, data); }
+void *sk_value(const void *st, int i) { return OPENSSL_sk_value(st, i); }
+EOF
+
+    aarch64-linux-gnu-gcc -shared -fPIC -O2 -nostdlib \
+        -Wl,-soname,libcrypto_sk_shim.so \
+        -Wl,--unresolved-symbols=ignore-in-shared-libs \
+        /tmp/sk_shim.c -o "$WORK_DIR/vendor/lib64/libcrypto_sk_shim.so" \
+        || ABORT "post_mods: gagal kompilasi libcrypto_sk_shim.so"
+
+    chmod 0644 "$WORK_DIR/vendor/lib64/libcrypto_sk_shim.so"
+    patchelf --add-needed libcrypto_sk_shim.so "$KM_HELPER" \
+        || ABORT "post_mods: gagal patch DT_NEEDED libkeymaster_helper.so"
+    rm -f /tmp/sk_shim.c
+
+    V_FC="$WORK_DIR/vendor/etc/selinux/vendor_file_contexts"
+    if [ -f "$V_FC" ] && ! grep -q "libcrypto_sk_shim\.so" "$V_FC"; then
+        printf '/vendor/lib64/libcrypto_sk_shim\\.so u:object_r:vendor_file:s0\n' >> "$V_FC"
+    fi
+fi
+unset KM_HELPER V_FC
