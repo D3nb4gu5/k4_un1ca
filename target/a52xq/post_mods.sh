@@ -345,6 +345,10 @@ LOG "- hwservicemanager rc : ${HWSM_RC:-MISSING}"
 LOG "- keymaster bin      : $(find "$WORK_DIR/vendor/bin" -iname "*keymaster*" 2>/dev/null | tr '\n' ' ')"
 LOG "- keymaster rc       : $(find "$WORK_DIR/vendor/etc/init" -iname "*keymaster*" -o -iname "*strongbox*" 2>/dev/null | tr '\n' ' ')"
 LOG "- keymaster vintf    : $(grep -rn "IKeymasterDevice" "$WORK_DIR/vendor/etc/vintf" 2>/dev/null | tr '\n' ' ')"
+LOG "=== KEYMASTER RC ==="
+cat "$WORK_DIR/vendor/etc/init/android.hardware.keymaster@4.0-service.rc" 2>/dev/null | while IFS= read -r l; do LOG "  $l"; done
+LOG "- keymaster bin NEEDED: $(readelf -d "$WORK_DIR/vendor/bin/hw/android.hardware.keymaster@4.0-service" 2>/dev/null | awk '/NEEDED/{match($0,/\[([^\]]+)\]/,m); print m[1]}' | tr '\n' ' ')"
+LOG "- km40 so NEEDED      : $(readelf -d "$WORK_DIR/vendor/lib64/android.hardware.keymaster@4.0.so" 2>/dev/null | awk '/NEEDED/{match($0,/\[([^\]]+)\]/,m); print m[1]}' | tr '\n' ' ')"
 [ -n "$HWSM_BIN" ] || ABORT "post_mods: binary hwservicemanager tidak ditemukan"
 [ -n "$HWSM_RC" ] || ABORT "post_mods: file hwservicemanager.rc tidak ditemukan"
 # 4. Audit cepat sebelum repack EROFS (hanya baca + cetak log)
