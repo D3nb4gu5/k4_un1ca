@@ -310,11 +310,14 @@ KM40_LIB="$WORK_DIR/vendor/lib64/android.hardware.keymaster@4.0.so"
 if [ -f "$KM40_LIB" ]; then
     LOG "- Patching android.hardware.keymaster@4.0.so dengan libcpp_abort_shim.so"
     cat << 'EOF' > /tmp/cpp_abort_shim.c
-extern void abort(void);
-
 void _ZNSt3__122__libcpp_verbose_abortEPKcz(const char *fmt, ...) {
     (void)fmt;
-    abort();
+    __asm__ volatile(
+        "mov x0, #1\n"
+        "mov x8, #94\n"
+        "svc #0\n"
+    );
+    __builtin_unreachable();
 }
 EOF
 
@@ -339,6 +342,9 @@ HWSM_BIN="$(find "$WORK_DIR/system" "$WORK_DIR/system_ext" -type f -name "hwserv
 HWSM_RC="$(find "$WORK_DIR/system" "$WORK_DIR/system_ext" -type f -name "hwservicemanager.rc" 2>/dev/null | head -n 1)"
 LOG "- hwservicemanager bin: ${HWSM_BIN:-MISSING}"
 LOG "- hwservicemanager rc : ${HWSM_RC:-MISSING}"
+LOG "- keymaster bin      : $(find "$WORK_DIR/vendor/bin" -iname "*keymaster*" 2>/dev/null | tr '\n' ' ')"
+LOG "- keymaster rc       : $(find "$WORK_DIR/vendor/etc/init" -iname "*keymaster*" -o -iname "*strongbox*" 2>/dev/null | tr '\n' ' ')"
+LOG "- keymaster vintf    : $(grep -rn "IKeymasterDevice" "$WORK_DIR/vendor/etc/vintf" 2>/dev/null | tr '\n' ' ')"
 [ -n "$HWSM_BIN" ] || ABORT "post_mods: binary hwservicemanager tidak ditemukan"
 [ -n "$HWSM_RC" ] || ABORT "post_mods: file hwservicemanager.rc tidak ditemukan"
 # 4. Audit cepat sebelum repack EROFS (hanya baca + cetak log)
