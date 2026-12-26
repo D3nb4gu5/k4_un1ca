@@ -258,36 +258,6 @@ add_vendor_lib_meta() {
 
 [ -f "$WORK_DIR/vendor/lib64/libcrypto_sk_shim.so" ] && add_vendor_lib_meta "libcrypto_sk_shim.so"
 
-# Shim untuk _ZNSt3__122__libcpp_verbose_abortEPKcz yang diminta android.hardware.keymaster@4.0.so
-KM40_LIB="$WORK_DIR/vendor/lib64/android.hardware.keymaster@4.0.so"
-if [ -f "$KM40_LIB" ]; then
-    LOG "- Patching android.hardware.keymaster@4.0.so dengan libcpp_abort_shim.so"
-    cat << 'EOF' > /tmp/cpp_abort_shim.c
-extern void abort(void);
-
-void _ZNSt3__122__libcpp_verbose_abortEPKcz(const char *fmt, ...) {
-    (void)fmt;
-    abort();
-}
-EOF
-
-    aarch64-linux-gnu-gcc -shared -fPIC -O2 -nostdlib \
-        -Wl,-soname,libcpp_abort_shim.so \
-        -Wl,--unresolved-symbols=ignore-all \
-        /tmp/cpp_abort_shim.c -o "$WORK_DIR/vendor/lib64/libcpp_abort_shim.so" \
-        || ABORT "post_mods: gagal kompilasi libcpp_abort_shim.so"
-    chmod 0644 "$WORK_DIR/vendor/lib64/libcpp_abort_shim.so"
-    add_vendor_lib_meta "libcpp_abort_shim.so"
-    patchelf --add-needed libcpp_abort_shim.so "$KM40_LIB" \
-        || ABORT "post_mods: gagal patch DT_NEEDED android.hardware.keymaster@4.0.so"
-    rm -f /tmp/cpp_abort_shim.c
-    unset KM40_LIB
-fi
-# Audit simbol __libcpp yang masih hilang di android.hardware.keymaster@4.0.so
-LOG "- Audit simbol __libcpp di android.hardware.keymaster@4.0.so:"
-nm -Du "$WORK_DIR/vendor/lib64/android.hardware.keymaster@4.0.so" 2>/dev/null \
-    | grep '__libcpp' || LOG "  (tidak ada __libcpp tersisa)"
-
 # 1. Pastikan libion.so wajib ikut masuk ke vendor/lib64
 if [ ! -f "$WORK_DIR/vendor/lib64/libion.so" ]; then
     for src_dir in \
@@ -329,7 +299,35 @@ for _pass in 1 2 3 4 5 6 7 8; do
     done
     [ "$ADDED" -eq 0 ] && break
 done
+# Shim untuk _ZNSt3__122__libcpp_verbose_abortEPKcz yang diminta android.hardware.keymaster@4.0.so
+KM40_LIB="$WORK_DIR/vendor/lib64/android.hardware.keymaster@4.0.so"
+if [ -f "$KM40_LIB" ]; then
+    LOG "- Patching android.hardware.keymaster@4.0.so dengan libcpp_abort_shim.so"
+    cat << 'EOF' > /tmp/cpp_abort_shim.c
+extern void abort(void);
 
+void _ZNSt3__122__libcpp_verbose_abortEPKcz(const char *fmt, ...) {
+    (void)fmt;
+    abort();
+}
+EOF
+
+    aarch64-linux-gnu-gcc -shared -fPIC -O2 -nostdlib \
+        -Wl,-soname,libcpp_abort_shim.so \
+        -Wl,--unresolved-symbols=ignore-all \
+        /tmp/cpp_abort_shim.c -o "$WORK_DIR/vendor/lib64/libcpp_abort_shim.so" \
+        || ABORT "post_mods: gagal kompilasi libcpp_abort_shim.so"
+    chmod 0644 "$WORK_DIR/vendor/lib64/libcpp_abort_shim.so"
+    add_vendor_lib_meta "libcpp_abort_shim.so"
+    patchelf --add-needed libcpp_abort_shim.so "$KM40_LIB" \
+        || ABORT "post_mods: gagal patch DT_NEEDED android.hardware.keymaster@4.0.so"
+    rm -f /tmp/cpp_abort_shim.c
+    unset KM40_LIB
+fi
+# Audit simbol __libcpp yang masih hilang di android.hardware.keymaster@4.0.so
+LOG "- Audit simbol __libcpp di android.hardware.keymaster@4.0.so:"
+nm -Du "$WORK_DIR/vendor/lib64/android.hardware.keymaster@4.0.so" 2>/dev/null \
+    | grep '__libcpp' || LOG "  (tidak ada __libcpp tersisa)"
 # 3. Validasi wajib: hwservicemanager & file .rc harus ada sebelum repack
 HWSM_BIN="$(find "$WORK_DIR/system" "$WORK_DIR/system_ext" -type f -name "hwservicemanager" 2>/dev/null | head -n 1)"
 HWSM_RC="$(find "$WORK_DIR/system" "$WORK_DIR/system_ext" -type f -name "hwservicemanager.rc" 2>/dev/null | head -n 1)"
