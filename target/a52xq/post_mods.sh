@@ -316,6 +316,10 @@ LOG "- secilc binary    : $(command -v secilc || echo MISSING)"
 LOG "- vendor vintf xml : $(find "$WORK_DIR/vendor/etc/vintf" -name "*.xml" 2>/dev/null | wc -l) files"
 LOG "- vendor target-lvl: $(grep -oE 'target-level="[0-9]+"' "$WORK_DIR/vendor/etc/vintf/manifest.xml" 2>/dev/null | head -n 1 || echo NONE)"
 LOG "- sys_ext vintf xml: $(find "$WORK_DIR/system_ext/etc/vintf" "$WORK_DIR/system/system/system_ext/etc/vintf" -name "*.xml" 2>/dev/null | wc -l) files"
+LOG "- surfaceflinger   : $(find "$WORK_DIR/system" "$WORK_DIR/system_ext" -type f \( -name "surfaceflinger" -o -name "surfaceflinger.rc" \) 2>/dev/null | tr '\n' ' ')"
+LOG "- zygote bin       : $(find "$WORK_DIR/system" "$WORK_DIR/system_ext" -type f -name "app_process*" 2>/dev/null | tr '\n' ' ')"
+LOG "- zygote rc        : $(find "$WORK_DIR/system" "$WORK_DIR/system_ext" -type f -name "init.zygote*.rc" 2>/dev/null | tr '\n' ' ')"
+LOG "- gralloc/composer : $(find "$WORK_DIR/vendor/lib64/hw" -name "*gralloc*.so" -o -name "*composer*.so" 2>/dev/null | xargs -r -n1 basename | tr '\n' ' ')"
 
 # Cek apakah masih ada DT_NEEDED 64-bit yang belum ada di vendor/lib64 maupun system/lib64
 MISSING_LIBS="$(readelf -h -d "$WORK_DIR"/vendor/bin/hw/* "$WORK_DIR"/vendor/lib64/*.so "$WORK_DIR"/vendor/lib64/hw/*.so 2>/dev/null \
