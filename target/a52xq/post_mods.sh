@@ -258,10 +258,28 @@ add_vendor_lib_meta() {
 
 [ -f "$WORK_DIR/vendor/lib64/libcrypto_sk_shim.so" ] && add_vendor_lib_meta "libcrypto_sk_shim.so"
 
-for _pass in 1 2 3; do
+# 1. Pastikan libion.so wajib ikut masuk ke vendor/lib64
+if [ ! -f "$WORK_DIR/vendor/lib64/libion.so" ]; then
+    for src_dir in \
+        "$WORK_DIR/system/system/lib64" \
+        "$WORK_DIR/system/lib64" \
+        "$WORK_DIR/system_ext/lib64" \
+        "$WORK_DIR/system/system/system_ext/lib64"; do
+        if [ -f "$src_dir/libion.so" ]; then
+            cp -f "$src_dir/libion.so" "$WORK_DIR/vendor/lib64/libion.so"
+            chmod 644 "$WORK_DIR/vendor/lib64/libion.so"
+            add_vendor_lib_meta "libion.so"
+            LOG "- Copied explicit vendor lib: libion.so"
+            break
+        fi
+    done
+fi
+
+# 2. Perluas loop resolusi DT_NEEDED dari 3 pass menjadi 8 pass
+for _pass in 1 2 3 4 5 6 7 8; do
     ADDED=0
-    for lib in $(readelf -h -d "$WORK_DIR"/vendor/bin/hw/* "$WORK_DIR"/vendor/lib64/*.so 2>/dev/null \
-        | awk '/Class:/{is64=($2=="ELF64")} is64 && /NEEDED.*@.*\.so/{match($0,/\[[^]]+\]/); print substr($0,RSTART+1,RLENGTH-2)}' \
+    for lib in $(readelf -h -d "$WORK_DIR"/vendor/bin/hw/* "$WORK_DIR"/vendor/lib64/*.so "$WORK_DIR"/vendor/lib64/hw/*.so 2>/dev/null \
+        | awk '/Class:/{is64=($2=="ELF64")} is64 && /NEEDED.*@.*\.so/{match($0,/\[([^\]]+)\]/,m); if(m[1]!="") print m[1]}' \
         | sort -u); do
         [ -e "$WORK_DIR/vendor/lib64/$lib" ] && continue
         for src_dir in \
@@ -271,7 +289,7 @@ for _pass in 1 2 3; do
             "$WORK_DIR/system/system/system_ext/lib64"; do
             if [ -f "$src_dir/$lib" ]; then
                 cp -f "$src_dir/$lib" "$WORK_DIR/vendor/lib64/$lib"
-                chmod 0644 "$WORK_DIR/vendor/lib64/$lib"
+                chmod 644 "$WORK_DIR/vendor/lib64/$lib"
                 add_vendor_lib_meta "$lib"
                 LOG "- Copied missing 64-bit HIDL lib: $lib"
                 ADDED=1
@@ -282,5 +300,42 @@ for _pass in 1 2 3; do
     [ "$ADDED" -eq 0 ] && break
 done
 
+# 3. Validasi wajib: hwservicemanager & file .rc harus ada sebelum repack
+HWSM_BIN="$(find "$WORK_DIR/system" "$WORK_DIR/system_ext" -type f -name "hwservicemanager" 2>/dev/null | head -n 1)"
+HWSM_RC="$(find "$WORK_DIR/system" "$WORK_DIR/system_ext" -type f -name "hwservicemanager.rc" 2>/dev/null | head -n 1)"
+LOG "- hwservicemanager bin: ${HWSM_BIN:-MISSING}"
+LOG "- hwservicemanager rc : ${HWSM_RC:-MISSING}"
+[ -n "$HWSM_BIN" ] || ABORT "post_mods: binary hwservicemanager tidak ditemukan"
+[ -n "$HWSM_RC" ] || ABORT "post_mods: file hwservicemanager.rc tidak ditemukan"
+# 4. Audit cepat sebelum repack EROFS (hanya baca + cetak log)
+LOG "=== PRE-REPACK AUDIT (a52xq) ==="
+LOG "- libion.so vendor : $([ -f "$WORK_DIR/vendor/lib64/libion.so" ] && echo OK || echo MISSING)"
+LOG "- vndservicemanager: $(find "$WORK_DIR/vendor" "$WORK_DIR/system_ext" "$WORK_DIR/system" -name "vndservicemanager*" 2>/dev/null | tr '\n' ' ')"
+LOG "- vendor manifest  : $([ -f "$WORK_DIR/vendor/etc/vintf/manifest.xml" ] && echo OK || echo MISSING)"
+LOG "- secilc binary    : $(command -v secilc || echo MISSING)"
+
+# Cek apakah masih ada DT_NEEDED 64-bit yang belum ada di vendor/lib64 maupun system/lib64
+MISSING_LIBS="$(readelf -h -d "$WORK_DIR"/vendor/bin/hw/* "$WORK_DIR"/vendor/lib64/*.so "$WORK_DIR"/vendor/lib64/hw/*.so 2>/dev/null \
+    | awk '/Class:/{is64=($2=="ELF64")} is64 && /NEEDED/{match($0,/\[([^\]]+)\]/,m); if(m[1]!="") print m[1]}' \
+    | sort -u \
+    | while read -r l; do
+        [ -e "$WORK_DIR/vendor/lib64/$l" ] && continue
+        [ -e "$WORK_DIR/system/system/lib64/$l" ] && continue
+        [ -e "$WORK_DIR/system/lib64/$l" ] && continue
+        [ -e "$WORK_DIR/system_ext/lib64/$l" ] && continue
+        [ -e "$WORK_DIR/system/system/system_ext/lib64/$l" ] && continue
+        echo "$l"
+    done)"
+LOG "- Unresolved 64-bit DT_NEEDED: ${MISSING_LIBS:-NONE}"
+
+# Cek duplikat di fs_config-vendor & file_context-vendor
+for cfg in "$WORK_DIR/configs/fs_config-vendor" "$WORK_DIR/configs/file_context-vendor"; do
+    if [ -f "$cfg" ]; then
+        DUP_CNT="$(awk '{print $1}' "$cfg" | sort | uniq -d | wc -l)"
+        LOG "- Duplicate entries in $(basename "$cfg"): $DUP_CNT"
+    fi
+done
+
 unset -f add_vendor_lib_meta
-unset KM_HELPER V_FC V_FS_CFG V_FC_CFG _pass ADDED lib src_dir
+unset KM_HELPER V_FC V_FS_CFG V_FC_CFG _pass ADDED lib src_dir HWSM_BIN HWSM_RC MISSING_LIBS cfg DUP_CNT
+
