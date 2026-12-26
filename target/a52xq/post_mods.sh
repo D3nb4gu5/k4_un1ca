@@ -283,6 +283,10 @@ EOF
     rm -f /tmp/cpp_abort_shim.c
     unset KM40_LIB
 fi
+# Audit simbol __libcpp yang masih hilang di android.hardware.keymaster@4.0.so
+LOG "- Audit simbol __libcpp di android.hardware.keymaster@4.0.so:"
+nm -Du "$WORK_DIR/vendor/lib64/android.hardware.keymaster@4.0.so" 2>/dev/null \
+    | grep '__libcpp' || LOG "  (tidak ada __libcpp tersisa)"
 
 # 1. Pastikan libion.so wajib ikut masuk ke vendor/lib64
 if [ ! -f "$WORK_DIR/vendor/lib64/libion.so" ]; then
