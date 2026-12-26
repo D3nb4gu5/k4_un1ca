@@ -281,10 +281,6 @@ for _pass in 1 2 3 4 5 6 7 8; do
     for lib in $(readelf -h -d "$WORK_DIR"/vendor/bin/hw/* "$WORK_DIR"/vendor/lib64/*.so "$WORK_DIR"/vendor/lib64/hw/*.so 2>/dev/null \
         | awk '/Class:/{is64=($2=="ELF64")} is64 && /NEEDED.*@.*\.so/{match($0,/\[([^\]]+)\]/,m); if(m[1]!="") print m[1]}' \
         | sort -u); do
-        case "$lib" in
-            android.hardware.keymaster@3.0.so|android.hardware.keymaster@4.1.so)
-                continue
-                ;;
         esac
 
         [ -e "$WORK_DIR/vendor/lib64/$lib" ] && continue
