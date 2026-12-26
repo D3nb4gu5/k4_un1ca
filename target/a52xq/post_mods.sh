@@ -320,6 +320,10 @@ LOG "- surfaceflinger   : $(find "$WORK_DIR/system" "$WORK_DIR/system_ext" -type
 LOG "- zygote bin       : $(find "$WORK_DIR/system" "$WORK_DIR/system_ext" -type f -name "app_process*" 2>/dev/null | tr '\n' ' ')"
 LOG "- zygote rc        : $(find "$WORK_DIR/system" "$WORK_DIR/system_ext" -type f -name "init.zygote*.rc" 2>/dev/null | tr '\n' ' ')"
 LOG "- gralloc/composer : $(find "$WORK_DIR/vendor/lib64/hw" -name "*gralloc*.so" -o -name "*composer*.so" 2>/dev/null | xargs -r -n1 basename | tr '\n' ' ')"
+LOG "- framework/srv jar: $(find "$WORK_DIR/system/system/framework" "$WORK_DIR/system/framework" -maxdepth 1 \( -name "framework.jar" -o -name "services.jar" \) 2>/dev/null | xargs -r -n1 basename | tr '\n' ' ')"
+LOG "- bootanimation    : $(find "$WORK_DIR/system" "$WORK_DIR/product" -type f \( -name "bootanimation" -o -name "*.qmg" \) 2>/dev/null | head -n 3 | xargs -r -n1 basename | tr '\n' ' ')"
+LOG "- apex packages    : $(find "$WORK_DIR/system" "$WORK_DIR/system_ext" "$WORK_DIR/product" "$WORK_DIR/vendor" -name "*.apex" -o -name "*.capex" 2>/dev/null | wc -l) files"
+LOG "- SystemUI apk     : $(find "$WORK_DIR/system_ext" "$WORK_DIR/system" "$WORK_DIR/product" -type f -name "SystemUI*.apk" 2>/dev/null | head -n 2 | tr '\n' ' ')"
 
 # Cek apakah masih ada DT_NEEDED 64-bit yang belum ada di vendor/lib64 maupun system/lib64
 MISSING_LIBS="$(readelf -h -d "$WORK_DIR"/vendor/bin/hw/* "$WORK_DIR"/vendor/lib64/*.so "$WORK_DIR"/vendor/lib64/hw/*.so 2>/dev/null \
