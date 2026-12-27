@@ -384,7 +384,9 @@ LOG "- apex packages    : $(find "$WORK_DIR/system" "$WORK_DIR/system_ext" "$WOR
 LOG "- SystemUI apk     : $(find "$WORK_DIR/system_ext" "$WORK_DIR/system" "$WORK_DIR/product" -type f -name "SystemUI*.apk" 2>/dev/null | head -n 2 | tr '\n' ' ')"
 for core_bin in \
     "$WORK_DIR/system/bin/surfaceflinger" \
-    "$WORK_DIR/system/bin/app_process64"; do
+    "$WORK_DIR/system/bin/app_process64" \
+    "$WORK_DIR/vendor/bin/vndservicemanager" \
+    "$WORK_DIR/system/system_ext/bin/hwservicemanager"; do
     [ -f "$core_bin" ] || continue
     LOG "- Core bin NEEDED ($(basename "$core_bin")): $(readelf -d "$core_bin" 2>/dev/null | awk '/NEEDED/{match($0,/\[([^\]]+)\]/,m); print m[1]}' | tr '\n' ' ')"
     nm -Du "$core_bin" 2>/dev/null | grep -E '__libcpp|sk_' | head -n 15 || true
