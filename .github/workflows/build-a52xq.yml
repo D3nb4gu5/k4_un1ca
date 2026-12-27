@@ -3,11 +3,22 @@ name: Build ROM (a52xq)
 on:
   workflow_dispatch:
     inputs:
-      use_ksu:
-        description: "Suntik kernel dengan KernelSU-Next"
-        type: boolean
+      varian:
+        description: "Pilih varian kernel Daydream"
+        type: choice
         required: true
-        default: true
+        default: "KSU+Permissive"
+        options:
+          - KSU+Permissive
+          - KSU+Enforcing
+          - KSU+Permissive+SUSFS
+          - KSU+Enforcing+SUSFS
+          - NoKSU+Permissive
+          - NoKSU+Enforcing
+
+permissions:
+  contents: write
+
 
 jobs:
   build-a52xq:
