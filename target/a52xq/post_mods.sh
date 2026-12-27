@@ -340,6 +340,13 @@ for km_target in \
             LOG "- Added libcpp_abort_shim.so to $(basename "$km_target")"
         fi
     fi
+    if nm -Du "$km_target" 2>/dev/null | grep -qE 'U sk_(num|value|push|pop_free|new_null|delete)'; then
+        if ! readelf -d "$km_target" 2>/dev/null | grep -q 'libcrypto_sk_shim.so'; then
+            patchelf --add-needed libcrypto_sk_shim.so "$km_target" \
+                || ABORT "post_mods: gagal patch libcrypto_sk_shim.so $(basename "$km_target")"
+            LOG "- Added libcrypto_sk_shim.so to $(basename "$km_target")"
+        fi
+    fi
     LOG "- Undefined C++/crypto symbols in $(basename "$km_target"):"
     nm -Du "$km_target" 2>/dev/null | grep -E '__libcpp|OPENSSL_|EVP_|sk_' | head -n 20 || LOG "  (bersih)"
 done
