@@ -382,6 +382,13 @@ LOG "- framework/srv jar: $(find "$WORK_DIR/system/system/framework" "$WORK_DIR/
 LOG "- bootanimation    : $(find "$WORK_DIR/system" "$WORK_DIR/product" -type f \( -name "bootanimation" -o -name "*.qmg" \) 2>/dev/null | head -n 3 | xargs -r -n1 basename | tr '\n' ' ')"
 LOG "- apex packages    : $(find "$WORK_DIR/system" "$WORK_DIR/system_ext" "$WORK_DIR/product" "$WORK_DIR/vendor" -name "*.apex" -o -name "*.capex" 2>/dev/null | wc -l) files"
 LOG "- SystemUI apk     : $(find "$WORK_DIR/system_ext" "$WORK_DIR/system" "$WORK_DIR/product" -type f -name "SystemUI*.apk" 2>/dev/null | head -n 2 | tr '\n' ' ')"
+for core_bin in \
+    "$WORK_DIR/system/bin/surfaceflinger" \
+    "$WORK_DIR/system/bin/app_process64"; do
+    [ -f "$core_bin" ] || continue
+    LOG "- Core bin NEEDED ($(basename "$core_bin")): $(readelf -d "$core_bin" 2>/dev/null | awk '/NEEDED/{match($0,/\[([^\]]+)\]/,m); print m[1]}' | tr '\n' ' ')"
+    nm -Du "$core_bin" 2>/dev/null | grep -E '__libcpp|sk_' | head -n 15 || true
+done
 
 # Cek apakah masih ada DT_NEEDED 64-bit yang belum ada di vendor/lib64 maupun system/lib64
 MISSING_LIBS="$(readelf -h -d "$WORK_DIR"/vendor/bin/hw/* "$WORK_DIR"/vendor/lib64/*.so "$WORK_DIR"/vendor/lib64/hw/*.so 2>/dev/null \
