@@ -241,14 +241,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          BASE="https://github.com/D3nb4gu5/Daydream_kernel_a52xq/releases/download/Kernel_A52xq"
+          REPO_PATH="D3nb4gu5/Daydream_kernel_a52xq"
           if [ "${{ inputs.use_ksu }}" = "true" ]; then
-          KERNEL_ZIP="kernel-a52xq-custom.zip"
+            PREFIX="Daydream-kernel-KSU-Permissive-build"
           else
-          KERNEL_ZIP="kernel-a52xq-noksu.zip"
+            PREFIX="Daydream-kernel-NoKSU-Permissive-build"
           fi
+          KERNEL_ZIP="$(gh release view Kernel_A52xq --repo "$REPO_PATH" --json assets \
+            --jq "[.assets[].name | select(startswith(\"${PREFIX}\") and endswith(\".zip\"))] | sort | last")"
+          test -n "$KERNEL_ZIP" && [ "$KERNEL_ZIP" != "null" ] || { echo "Aset ${PREFIX}*.zip tidak ditemukan di Kernel_A52xq"; exit 1; }
           echo "Mengunduh kernel: $KERNEL_ZIP"
-          curl -fSL --retry 3 "${BASE}/${KERNEL_ZIP}" -o "$KERNEL_ZIP"
+          gh release download Kernel_A52xq --repo "$REPO_PATH" --pattern "$KERNEL_ZIP" --clobber
 
           ROM_ZIP=$(find out -maxdepth 2 -type f -name '*.zip' ! -name '*target_files*' ! -name '*target*' | head -n 1)
           echo "ROM_ZIP=$ROM_ZIP"
