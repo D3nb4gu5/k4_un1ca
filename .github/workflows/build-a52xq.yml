@@ -336,7 +336,6 @@ jobs:
             ./magiskboot cpio ramdisk.cpio test
           fi
 
-
           ./magiskboot repack boot.img boot_new.img
           mv -f boot_new.img boot.img
           printf "SEANDROIDENFORCE" >> boot.img
@@ -353,9 +352,12 @@ jobs:
           BASENAME=$(basename "$ROM_ZIP")
           mkdir -p upload_parts
           split -b 1900M -d "$ROM_ZIP" "upload_parts/${BASENAME}.part"
-          TAG="build-$(date +%Y%m%d-%H%M%S)"
+          TZ=Asia/Jakarta STAMP="$(date '+%Y%m%d')"
+          SAFE_VARIAN="$(echo "${{ inputs.varian }}" | tr '+' '-')"
+          TAG="build${{ github.run_number }}-${SAFE_VARIAN}-${STAMP}"
+          TITLE="A52xq #${{ github.run_number }} | ${{ inputs.varian }} (${STAMP})"
           gh release create "$TAG" upload_parts/* \
-            --title "UN1CA Build ($TAG)" \
+            --title "$TITLE" \
             --notes "Gabungkan file di PC/Termux dengan perintah: cat ${BASENAME}.part* > ${BASENAME}"
 
             
