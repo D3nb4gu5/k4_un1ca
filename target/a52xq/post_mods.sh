@@ -328,10 +328,22 @@ EOF
     rm -f /tmp/cpp_abort_shim.c
     unset KM40_LIB
 fi
-# Audit simbol __libcpp yang masih hilang di android.hardware.keymaster@4.0.so
-LOG "- Audit simbol __libcpp di android.hardware.keymaster@4.0.so:"
-nm -Du "$WORK_DIR/vendor/lib64/android.hardware.keymaster@4.0.so" 2>/dev/null \
-    | grep '__libcpp' || LOG "  (tidak ada __libcpp tersisa)"
+for km_target in \
+    "$WORK_DIR"/vendor/bin/hw/*keymaster* \
+    "$WORK_DIR"/vendor/lib64/*keymaster*.so \
+    "$WORK_DIR"/vendor/lib64/hw/*keymaster*.so; do
+    [ -f "$km_target" ] || continue
+    if nm -Du "$km_target" 2>/dev/null | grep -q '_ZNSt3__122__libcpp_verbose_abortEPKcz'; then
+        if ! readelf -d "$km_target" 2>/dev/null | grep -q 'libcpp_abort_shim.so'; then
+            patchelf --add-needed libcpp_abort_shim.so "$km_target" \
+                || ABORT "post_mods: gagal patch DT_NEEDED $(basename "$km_target")"
+            LOG "- Added libcpp_abort_shim.so to $(basename "$km_target")"
+        fi
+    fi
+    LOG "- Undefined C++/crypto symbols in $(basename "$km_target"):"
+    nm -Du "$km_target" 2>/dev/null | grep -E '__libcpp|OPENSSL_|EVP_|sk_' | head -n 20 || LOG "  (bersih)"
+done
+
 # 3. Validasi wajib: hwservicemanager & file .rc harus ada sebelum repack
 HWSM_BIN="$(find "$WORK_DIR/system" "$WORK_DIR/system_ext" -type f -name "hwservicemanager" 2>/dev/null | head -n 1)"
 HWSM_RC="$(find "$WORK_DIR/system" "$WORK_DIR/system_ext" -type f -name "hwservicemanager.rc" 2>/dev/null | head -n 1)"
