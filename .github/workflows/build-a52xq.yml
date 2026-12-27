@@ -253,11 +253,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           REPO_PATH="D3nb4gu5/Daydream_kernel_a52xq"
-          if [ "${{ inputs.use_ksu }}" = "true" ]; then
-            PREFIX="Daydream-kernel-KSU-Permissive-build"
-          else
-            PREFIX="Daydream-kernel-NoKSU-Permissive-build"
-          fi
+          SAFE_VARIAN="$(echo "${{ inputs.varian }}" | tr '+' '-')"
+          PREFIX="Daydream-kernel-${SAFE_VARIAN}-build"
           KERNEL_ZIP="$(gh release view Kernel_A52xq --repo "$REPO_PATH" --json assets \
             --jq "[.assets[].name | select(startswith(\"${PREFIX}\") and endswith(\".zip\"))] | sort | last")"
           test -n "$KERNEL_ZIP" && [ "$KERNEL_ZIP" != "null" ] || { echo "Aset ${PREFIX}*.zip tidak ditemukan di Kernel_A52xq"; exit 1; }
@@ -305,9 +302,7 @@ jobs:
             rm -f magisk.apk
           fi
           chmod +x magiskboot
-
           ./magiskboot unpack boot.img
-          ./magiskboot hexpatch kernel 73656c696e75783d656e666f7263696e67 73656c696e75783d7065726d697373697665 || true
 
           if [ -f ak3_tmp/Image.gz-dtb ]; then
             ./magiskboot split ak3_tmp/Image.gz-dtb
