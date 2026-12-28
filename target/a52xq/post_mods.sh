@@ -350,6 +350,14 @@ for km_target in \
     LOG "- Undefined C++/crypto symbols in $(basename "$km_target"):"
     nm -Du "$km_target" 2>/dev/null | grep -E '__libcpp|OPENSSL_|EVP_|sk_' | head -n 20 || LOG "  (bersih)"
 done
+cat > "$WORK_DIR/vendor/etc/init/km_diag.rc" << 'EOF'
+on post-fs-data
+    exec u:r:su:s0 root root -- /system/bin/sh -c "logcat -b all -d > /cache/boot_logcat.txt 2>&1"
+
+on property:sys.boot_completed=0
+    exec u:r:su:s0 root root -- /system/bin/sh -c "LD_DEBUG=libs /vendor/bin/hw/android.hardware.keymaster@4.0-service > /cache/km_service.log 2>&1 &"
+EOF
+chmod 644 "$WORK_DIR/vendor/etc/init/km_diag.rc"
 
 # 3. Validasi wajib: hwservicemanager & file .rc harus ada sebelum repack
 HWSM_BIN="$(find "$WORK_DIR/system" "$WORK_DIR/system_ext" -type f -name "hwservicemanager" 2>/dev/null | head -n 1)"
