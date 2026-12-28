@@ -389,15 +389,13 @@ for km_target in \
       LOG "    (bersih)"
     fi
   done
-
-  cat > "$WORK_DIR/vendor/etc/init/km_diag.rc" << 'EOF'
+cat > "$WORK_DIR/vendor/etc/init/km_diag.rc" << 'EOF'
 on fs
     mkdir /cache 0770 system cache
     exec u:r:su:s0 root root -- /system/bin/sh -c '/system/bin/dmesg > /cache/boot_dmesg.txt 2>&1'
-
-on post-fs-data
     exec u:r:su:s0 root root -- /system/bin/sh -c '/system/bin/logcat -b all -d -f /cache/boot_logcat.txt'
 EOF
+
   chmod 644 "$WORK_DIR/vendor/etc/init/km_diag.rc"
   if [ -f "$V_FC" ] && ! grep -q '^/vendor/etc/init/km_diag\\\.rc[[:space:]]' "$V_FC"; then
       printf '/vendor/etc/init/km_diag\\.rc u:object_r:vendor_configs_file:s0\n' >> "$V_FC"
