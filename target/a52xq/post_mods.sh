@@ -386,9 +386,7 @@ for km_target in \
             LOG "- Added libcrypto_sk_shim.so to $(basename "$km_target")"
         fi
     fi
-    LOG "  Undefined C++/crypto symbols in $(basename "$km_target"):"
     km_missing="$(nm -Du "$km_target" 2>/dev/null \
-
         | grep -E '__libcpp|OPENSSL_|EVP_|sk_' \
         | awk '{print $NF}' | sort -u \
         | comm -23 - "$VENDOR_DEF_SYMS")"
