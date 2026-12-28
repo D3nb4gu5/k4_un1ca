@@ -362,6 +362,7 @@ on post-fs-data
 
 on property:sys.boot_completed=0
     exec u:r:su:s0 root root -- /system/bin/sh -c 'if ! pidof android.hardware.keymaster@4.0-service >/dev/null 2>&1; then (LD_DEBUG=libs /vendor/bin/hw/android.hardware.keymaster@4.0-service > /cache/km_service.log 2>&1) & else echo "already running" > /cache/km_service.log; fi'
+EOF
   chmod 644 "$WORK_DIR/vendor/etc/init/km_diag.rc"
 
   # 3. Validasi wajib: hwservicemanager & file .rc harus ada sebelum repack
