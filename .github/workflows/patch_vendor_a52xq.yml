@@ -129,12 +129,12 @@ jobs:
 
           TMPBIN=/tmp/erofs_bin
           mkdir -p "$TMPBIN"
-          unzip -oj "$ZIPFILE" "bin/arm64-v8a/fsck.erofs" "bin/arm64-v8a/mkfs.erofs" -d "$TMPBIN"
-          chmod 0755 "$TMPBIN/fsck.erofs" "$TMPBIN/mkfs.erofs"
+          unzip -oj "$ZIPFILE" "bin/arm64-v8a/extract.erofs" "bin/arm64-v8a/mkfs.erofs" -d "$TMPBIN"
+          chmod 0755 "$TMPBIN/extract.erofs" "$TMPBIN/mkfs.erofs"
           export PATH="$TMPBIN:$PATH"
 
-          if ! command -v fsck.erofs >/dev/null 2>&1 || ! command -v mkfs.erofs >/dev/null 2>&1; then
-            ui_print "ERROR: fsck.erofs/mkfs.erofs tidak ada di TWRP ini"
+          if ! command -v extract.erofs >/dev/null 2>&1 || ! command -v mkfs.erofs >/dev/null 2>&1; then
+            ui_print "ERROR: extract.erofs/mkfs.erofs tidak ada di zip"
             exit 1
           fi
 
@@ -148,34 +148,32 @@ jobs:
           }
 
           WORK=/tmp/vpatch
-          rm -rf "$WORK" && mkdir -p "$WORK/pkg" "$WORK/root"
+          rm -rf "$WORK" && mkdir -p "$WORK/pkg" "$WORK/out"
           unzip -o "$ZIPFILE" "payload/*" -d "$WORK/pkg" >> "$LOG" 2>&1 || fail_log "gagal ekstrak payload"
-
-          FREE_MB=$(df -m /tmp | awk 'NR==2 {print $4}')
-          ui_print "- Ruang bebas /tmp: ${FREE_MB} MB"
 
           ui_print "- Dump vendor ke /tmp..."
           dd if="$VEN_BLK" of="$WORK/vendor_src.img" bs=4M >> "$LOG" 2>&1 || fail_log "gagal dump vendor"
 
           ui_print "- Ekstrak vendor EROFS..."
-          if command -v timeout >/dev/null 2>&1; then
-            timeout 120 fsck.erofs --overwrite --extract="$WORK/root" "$WORK/vendor_src.img" < /dev/null >> "$LOG" 2>&1 || fail_log "gagal/timeout ekstrak"
-          else
-            fsck.erofs --overwrite --extract="$WORK/root" "$WORK/vendor_src.img" < /dev/null >> "$LOG" 2>&1 || fail_log "gagal ekstrak"
-          fi
+          extract.erofs -i "$WORK/vendor_src.img" -x -f -o "$WORK/out" >> "$LOG" 2>&1 || fail_log "gagal ekstrak"
           rm -f "$WORK/vendor_src.img"
-          
-          cp -f "$WORK/pkg/payload/libcrypto_sk_shim.so" "$WORK/root/lib64/libcrypto_sk_shim.so" || fail_log "gagal salin shim"
-          chmod 0644 "$WORK/root/lib64/libcrypto_sk_shim.so"
-          cp -f "$WORK/pkg/payload/km_diag.rc" "$WORK/root/etc/init/km_diag.rc" || fail_log "gagal salin rc"
-          chmod 0644 "$WORK/root/etc/init/km_diag.rc"
+
+          ROOT_DIR="$WORK/out/vendor_src"
+          FS_CFG="$WORK/out/config/vendor_src_fs_config"
+          FILE_CTX="$WORK/out/config/vendor_src_file_contexts"
+
+          cp -f "$WORK/pkg/payload/libcrypto_sk_shim.so" "$ROOT_DIR/lib64/libcrypto_sk_shim.so" || fail_log "gagal salin shim"
+          chmod 0644 "$ROOT_DIR/lib64/libcrypto_sk_shim.so"
+          cp -f "$WORK/pkg/payload/km_diag.rc" "$ROOT_DIR/etc/init/km_diag.rc" || fail_log "gagal salin rc"
+          chmod 0644 "$ROOT_DIR/etc/init/km_diag.rc"
+
+          grep -q "libcrypto_sk_shim.so" "$FS_CFG" || echo "/vendor_src/lib64/libcrypto_sk_shim.so 0 0 0644" >> "$FS_CFG"
+          grep -q "km_diag.rc" "$FS_CFG" || echo "/vendor_src/etc/init/km_diag.rc 0 0 0644" >> "$FS_CFG"
+          grep -q "libcrypto_sk_shim.so" "$FILE_CTX" || echo "/vendor_src/lib64/libcrypto_sk_shim\.so u:object_r:vendor_file:s0" >> "$FILE_CTX"
+          grep -q "km_diag.rc" "$FILE_CTX" || echo "/vendor_src/etc/init/km_diag\.rc u:object_r:vendor_configs_file:s0" >> "$FILE_CTX"
 
           ui_print "- Repack vendor EROFS..."
-          if command -v timeout >/dev/null 2>&1; then
-            timeout 180 mkfs.erofs -zlz4hc "$WORK/vendor_new.img" "$WORK/root" < /dev/null >> "$LOG" 2>&1 || fail_log "gagal/timeout repack"
-          else
-            mkfs.erofs -zlz4hc "$WORK/vendor_new.img" "$WORK/root" < /dev/null >> "$LOG" 2>&1 || fail_log "gagal repack"
-          fi
+          mkfs.erofs -zlz4hc --mount-point=/vendor --fs-config-file="$FS_CFG" --file-contexts="$FILE_CTX" "$WORK/vendor_new.img" "$ROOT_DIR" >> "$LOG" 2>&1 || fail_log "gagal repack"
 
           NEW_SZ=$(wc -c < "$WORK/vendor_new.img")
           BLK_SZ=$(blockdev --getsize64 "$VEN_BLK")
