@@ -10,19 +10,17 @@ jobs:
       - name: Install toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y gcc-aarch64-linux-gnu patchelf zip
           sudo apt-get install -y gcc-aarch64-linux-gnu patchelf zip curl unzip
+
       - name: Bundle static erofs-utils (arm64)
         run: |
           mkdir -p pkg/bin/arm64-v8a /tmp/erofs_dl
-          URL=$(curl -sL https://github.com \
-          | grep -oE 'https://[^"]*(aarch64|arm64)[^"]*\.zip' | head -n1)
-          curl -sL "$URL" -o /tmp/erofs_dl/erofs.zip
+          URL="https://github.com"
+          curl -fSL "$URL" -o /tmp/erofs_dl/erofs.zip
           unzip -oq /tmp/erofs_dl/erofs.zip -d /tmp/erofs_dl
           cp "$(find /tmp/erofs_dl -type f -name 'fsck.erofs' | head -n1)" pkg/bin/arm64-v8a/fsck.erofs
           cp "$(find /tmp/erofs_dl -type f -name 'mkfs.erofs' | head -n1)" pkg/bin/arm64-v8a/mkfs.erofs
           chmod 0755 pkg/bin/arm64-v8a/fsck.erofs pkg/bin/arm64-v8a/mkfs.erofs
-
 
       - name: Build libcrypto_sk_shim.so (with libc.so)
         run: |
