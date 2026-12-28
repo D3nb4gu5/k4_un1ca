@@ -275,11 +275,21 @@ if [ ! -f "$WORK_DIR/vendor/lib64/libion.so" ]; then
     done
 fi
 
-# 2. Perluas loop resolusi DT_NEEDED dari 3 pass menjadi 8 pass
+# 2. Resolusi DT_NEEDED 64-bit dari WORK_DIR dan firmware stock SM-A526B (out/fw/SM-A526B_KSP)
+FW_A52XQ=""
+for _fw_cand in "${FW_DIR:-$OUT_DIR/fw}"/SM-A526B_* "$SRC_DIR"/out/fw/SM-A526B_*; do
+    if [ -d "$_fw_cand" ]; then
+        FW_A52XQ="$_fw_cand"
+        break
+    fi
+done
+LOG "- Stock target FW dir: ${FW_A52XQ:-MISSING}"
+
 for _pass in 1 2 3 4 5 6 7 8; do
     ADDED=0
     for lib in $(readelf -h -d "$WORK_DIR"/vendor/bin/hw/* "$WORK_DIR"/vendor/lib64/*.so "$WORK_DIR"/vendor/lib64/hw/*.so 2>/dev/null \
-        | awk '/Class:/{is64=($2=="ELF64")} is64 && /NEEDED.*@.*\.so/{match($0,/\[([^\]]+)\]/,m); if(m[1]!="") print m[1]}' \
+
+        | awk '/Class:/{is64=($2=="ELF64")} is64 && /NEEDED/{match($0,/\[([^\]]+)\]/,m); if(m[1]!="" && m[1] !~ /^(libc|libdl|libm)\.so$/) print m[1]}' \
         | sort -u); do
 
         [ -e "$WORK_DIR/vendor/lib64/$lib" ] && continue
@@ -287,12 +297,21 @@ for _pass in 1 2 3 4 5 6 7 8; do
             "$WORK_DIR/system/system/lib64" \
             "$WORK_DIR/system/lib64" \
             "$WORK_DIR/system_ext/lib64" \
-            "$WORK_DIR/system/system/system_ext/lib64"; do
+            "$WORK_DIR/system/system/system_ext/lib64" \
+            "$WORK_DIR/product/lib64" \
+            "$WORK_DIR/odm/lib64" \
+            ${FW_A52XQ:+"$FW_A52XQ/system/system/lib64"} \
+            ${FW_A52XQ:+"$FW_A52XQ/system/lib64"} \
+            ${FW_A52XQ:+"$FW_A52XQ/system_ext/lib64"} \
+            ${FW_A52XQ:+"$FW_A52XQ/system/system/system_ext/lib64"} \
+            ${FW_A52XQ:+"$FW_A52XQ/vendor/lib64"} \
+            ${FW_A52XQ:+"$FW_A52XQ/product/lib64"} \
+            ${FW_A52XQ:+"$FW_A52XQ/odm/lib64"}; do
             if [ -f "$src_dir/$lib" ]; then
                 cp -f "$src_dir/$lib" "$WORK_DIR/vendor/lib64/$lib"
                 chmod 644 "$WORK_DIR/vendor/lib64/$lib"
                 add_vendor_lib_meta "$lib"
-                LOG "- Copied missing 64-bit HIDL lib: $lib"
+                LOG "- Copied missing 64-bit lib: $lib"
                 ADDED=1
                 break
             fi
@@ -300,6 +319,20 @@ for _pass in 1 2 3 4 5 6 7 8; do
     done
     [ "$ADDED" -eq 0 ] && break
 done
+
+for np in common light power vibrator; do
+    dst="$WORK_DIR/vendor/lib64/android.hardware.${np}-V1-ndk_platform.so"
+    [ -e "$dst" ] && continue
+    cand="$(find "$WORK_DIR/system" "$WORK_DIR/system_ext" "$WORK_DIR/vendor" ${FW_A52XQ:+"$FW_A52XQ"} -name "android.hardware.${np}-V*-ndk*.so" 2>/dev/null | head -n 1)"
+    if [ -n "$cand" ]; then
+        cp -f "$cand" "$dst"
+        chmod 644 "$dst"
+        add_vendor_lib_meta "$(basename "$dst")"
+        LOG "- Aliased $(basename "$dst") <- $(basename "$cand")"
+    fi
+done
+unset FW_A52XQ _fw_cand np dst cand
+
 # Shim untuk _ZNSt3__122__libcpp_verbose_abortEPKcz yang diminta android.hardware.keymaster@4.0.so
 KM40_LIB="$WORK_DIR/vendor/lib64/android.hardware.keymaster@4.0.so"
 if [ -f "$KM40_LIB" ]; then
