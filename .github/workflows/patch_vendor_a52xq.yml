@@ -15,7 +15,12 @@ jobs:
       - name: Bundle static erofs-utils (arm64)
         run: |
           mkdir -p pkg/bin/arm64-v8a /tmp/erofs_dl
-          URL="https://github.com"
+          BASE="github"
+          ORG="sekaiacg"
+          REPO="erofs-utils"
+          TAG="v1.9.4-261112"
+          FILE="erofs-tools-v1.9.4-gf36cadb5-261112-Android_arm64-v8a.zip"
+          URL="https://${BASE}.com/ORG/{REPO}/releases/download/TAG/{FILE}"
           curl -fSL "$URL" -o /tmp/erofs_dl/erofs.zip
           unzip -oq /tmp/erofs_dl/erofs.zip -d /tmp/erofs_dl
           cp "$(find /tmp/erofs_dl -type f -name 'fsck.erofs' | head -n1)" pkg/bin/arm64-v8a/fsck.erofs
