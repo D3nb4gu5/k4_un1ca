@@ -123,6 +123,12 @@ jobs:
           echo "=== Patch Vendor a52xq ===" > "$LOG"
           VEN_BLK="/dev/block/mapper/vendor"
           [ -b "$VEN_BLK" ] || { ui_print "ERROR: $VEN_BLK tidak ditemukan"; exit 1; }
+          
+          TMPBIN=/tmp/erofs_bin
+          mkdir -p "$TMPBIN"
+          unzip -oj "$ZIPFILE" "bin/arm64-v8a/fsck.erofs" "bin/arm64-v8a/mkfs.erofs" -d "$TMPBIN"
+          chmod 0755 "$TMPBIN/fsck.erofs" "$TMPBIN/mkfs.erofs"
+          export PATH="$TMPBIN:$PATH"
 
           if ! command -v fsck.erofs >/dev/null 2>&1 || ! command -v mkfs.erofs >/dev/null 2>&1; then
             ui_print "ERROR: fsck.erofs/mkfs.erofs tidak ada di TWRP ini"
