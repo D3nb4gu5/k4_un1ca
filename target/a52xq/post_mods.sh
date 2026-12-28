@@ -361,6 +361,12 @@ EOF
     rm -f /tmp/cpp_abort_shim.c
     unset KM40_LIB
 fi
+VENDOR_DEF_SYMS="$(mktemp)"
+nm -D --defined-only \
+    "$WORK_DIR/vendor/lib64/libcrypto.so" \
+    "$WORK_DIR/vendor/lib64/libcrypto_sk_shim.so" \
+    "$WORK_DIR/vendor/lib64/libcpp_abort_shim.so" 2>/dev/null \
+    | awk '{print $NF}' | sort -u > "$VENDOR_DEF_SYMS"
 for km_target in \
     "$WORK_DIR"/vendor/bin/hw/*keymaster* \
     "$WORK_DIR"/vendor/lib64/*keymaster*.so \
