@@ -219,6 +219,18 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq gcc-aarch64-linux-gnu patchelf
+          
+      - name: Ensure secilc for SELinux policy check
+        run: |
+          SECILC_BIN="$(command -v secilc || find "$PWD" -maxdepth 5 -type f -name secilc -executable 2>/dev/null | head -n 1)"
+          if [ -z "$SECILC_BIN" ]; then
+            sudo apt-get update
+            sudo apt-get install -y secilc
+            SECILC_BIN="$(command -v secilc)"
+          fi
+          echo "SECILC=$SECILC_BIN" >> "$GITHUB_ENV"
+          echo "Using secilc: $SECILC_BIN"
+
       
       - name: Build ROM
         run: |
