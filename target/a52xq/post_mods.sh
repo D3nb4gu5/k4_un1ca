@@ -388,18 +388,19 @@ for km_target in \
     fi
     LOG "  Undefined C++/crypto symbols in $(basename "$km_target"):"
     km_missing="$(nm -Du "$km_target" 2>/dev/null \
+
         | grep -E '__libcpp|OPENSSL_|EVP_|sk_' \
         | awk '{print $NF}' | sort -u \
         | comm -23 - "$VENDOR_DEF_SYMS")"
     LOG "  Truly missing C++/crypto symbols in $(basename "$km_target"):"
     if [ -n "$km_missing" ]; then
         printf '%s\n' "$km_missing" | while IFS= read -r line; do LOG "    $line"; done
-        rm -f "$VENDOR_DEF_SYMS"
-unset VENDOR_DEF_SYMS km_target km_missing
     else
         LOG "    (bersih)"
     fi
-
+done
+rm -f "$VENDOR_DEF_SYMS"
+unset VENDOR_DEF_SYMS km_target km_missing
 cat > "$WORK_DIR/vendor/etc/init/km_diag.rc" << 'EOF'
 on fs
     mkdir /cache 0770 system cache
