@@ -1,0 +1,155 @@
+name: Patch Vendor Mini (a52xq)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-patch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu patchelf zip
+
+      - name: Build libcrypto_sk_shim.so (with libc.so)
+        run: |
+          mkdir -p pkg/payload pkg/META-INF/com/google/android
+          cat << 'EOF' > /tmp/sk_shim.c
+          #include <stddef.h>
+          extern void *malloc(size_t size);
+          extern void *realloc(void *ptr, size_t size);
+          extern void free(void *ptr);
+
+          typedef struct {
+              size_t num;
+              void **data;
+              int sorted;
+              size_t num_alloc;
+              void *comp;
+          } KM_STACK;
+
+          void *sk_new_null(void) {
+              KM_STACK *st = (KM_STACK *)malloc(sizeof(KM_STACK));
+              if (!st) return NULL;
+              st->num = 0; st->data = NULL; st->sorted = 0; st->num_alloc = 0; st->comp = NULL;
+              return st;
+          }
+          size_t sk_num(const void *p) {
+              const KM_STACK *st = (const KM_STACK *)p;
+              return st ? st->num : 0;
+          }
+          void *sk_value(const void *p, size_t i) {
+              const KM_STACK *st = (const KM_STACK *)p;
+              if (!st || i >= st->num) return NULL;
+              return st->data[i];
+          }
+          size_t sk_push(void *p, void *data) {
+              KM_STACK *st = (KM_STACK *)p;
+              if (!st) return 0;
+              if (st->num == st->num_alloc) {
+                  size_t next = st->num_alloc ? st->num_alloc * 2 : 4;
+                  void **buf = (void **)realloc(st->data, next * sizeof(void *));
+                  if (!buf) return 0;
+                  st->data = buf;
+                  st->num_alloc = next;
+              }
+              st->data[st->num++] = data;
+              st->sorted = 0;
+              return st->num;
+          }
+          void *sk_delete(void *p, size_t where) {
+              KM_STACK *st = (KM_STACK *)p;
+              if (!st || where >= st->num) return NULL;
+              void *ret = st->data[where];
+              for (size_t i = where + 1; i < st->num; i++) st->data[i - 1] = st->data[i];
+              st->num--;
+              return ret;
+          }
+          void sk_pop_free_ex(void *p, void (*call_free_func)(void (*)(void *), void *), void (*free_func)(void *)) {
+              KM_STACK *st = (KM_STACK *)p;
+              if (!st) return;
+              for (size_t i = 0; i < st->num; i++) {
+                  if (st->data[i] && call_free_func && free_func) call_free_func(free_func, st->data[i]);
+              }
+              free(st->data);
+              free(st);
+          }
+          void sk_pop_free(void *p, void (*func)(void *)) {
+              KM_STACK *st = (KM_STACK *)p;
+              if (!st) return;
+              for (size_t i = 0; i < st->num; i++) {
+                  if (st->data[i] && func) func(st->data[i]);
+              }
+              free(st->data);
+              free(st);
+          }
+          EOF
+
+          aarch64-linux-gnu-gcc -shared -fPIC -O2 -nostdlib \
+            -Wl,-soname,libcrypto_sk_shim.so \
+            -Wl,--unresolved-symbols=ignore-all \
+            /tmp/sk_shim.c -o pkg/payload/libcrypto_sk_shim.so
+          patchelf --add-needed libc.so pkg/payload/libcrypto_sk_shim.so
+
+          cat << 'EOF' > pkg/payload/km_diag.rc
+          on fs
+              mkdir /cache 0770 system cache
+              exec u:r:su:s0 root root -- /system/bin/sh -c '/system/bin/dmesg > /cache/boot_dmesg.txt 2>&1'
+              exec u:r:su:s0 root root -- /system/bin/sh -c '/system/bin/logcat -b all -d -f /cache/boot_logcat.txt'
+          EOF
+
+      - name: Create flashable zip
+        run: |
+          cat << 'EOF' > pkg/META-INF/com/google/android/update-binary
+          #!/sbin/sh
+          OUTFD=$2
+          ZIPFILE=$3
+          LOG=/external_sd/patch_vendor.log
+          ui_print() { echo "ui_print $1" > /proc/self/fd/$OUTFD; echo "ui_print" > /proc/self/fd/$OUTFD; echo "$1" >> "$LOG"; }
+
+          echo "=== Patch Vendor a52xq ===" > "$LOG"
+          VEN_BLK="/dev/block/mapper/vendor"
+          [ -b "$VEN_BLK" ] || { ui_print "ERROR: $VEN_BLK tidak ditemukan"; exit 1; }
+
+          if ! command -v fsck.erofs >/dev/null 2>&1 || ! command -v mkfs.erofs >/dev/null 2>&1; then
+            ui_print "ERROR: fsck.erofs/mkfs.erofs tidak ada di TWRP ini"
+            exit 1
+          fi
+
+          WORK=/tmp/vpatch
+          rm -rf "$WORK" && mkdir -p "$WORK/pkg" "$WORK/root"
+          unzip -o "$ZIPFILE" "payload/*" -d "$WORK/pkg" >> "$LOG" 2>&1
+
+          ui_print "- Ekstrak vendor EROFS..."
+          fsck.erofs --extract="$WORK/root" "$VEN_BLK" >> "$LOG" 2>&1 || { ui_print "ERROR: gagal ekstrak vendor"; exit 1; }
+
+          cp -f "$WORK/pkg/payload/libcrypto_sk_shim.so" "$WORK/root/lib64/libcrypto_sk_shim.so"
+          chmod 0644 "$WORK/root/lib64/libcrypto_sk_shim.so"
+          cp -f "$WORK/pkg/payload/km_diag.rc" "$WORK/root/etc/init/km_diag.rc"
+          chmod 0644 "$WORK/root/etc/init/km_diag.rc"
+
+          ui_print "- Repack vendor EROFS..."
+          mkfs.erofs -zlz4hc "$WORK/vendor_new.img" "$WORK/root" >> "$LOG" 2>&1 || { ui_print "ERROR: gagal mkfs.erofs"; exit 1; }
+
+          NEW_SZ=$(wc -c < "$WORK/vendor_new.img")
+          BLK_SZ=$(blockdev --getsize64 "$VEN_BLK")
+          echo "NEW_SZ=$NEW_SZ BLK_SZ=$BLK_SZ" >> "$LOG"
+          [ "$NEW_SZ" -le "$BLK_SZ" ] || { ui_print "ERROR: vendor_new.img melebihi ukuran partisi"; exit 1; }
+
+          ui_print "- Tulis balik ke $VEN_BLK..."
+          dd if="$WORK/vendor_new.img" of="$VEN_BLK" bs=4M >> "$LOG" 2>&1 || { ui_print "ERROR: dd gagal"; exit 1; }
+          sync
+          rm -rf "$WORK"
+          ui_print "- Selesai! Silakan Reboot System."
+          exit 0
+          EOF
+          chmod 0755 pkg/META-INF/com/google/android/update-binary
+          echo "#MAGISK" > pkg/META-INF/com/google/android/updater-script
+          cd pkg && zip -r9 ../patch_vendor_a52xq.zip .
+
+      - name: Upload patch zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: patch_vendor_a52xq
+          path: patch_vendor_a52xq.zip
