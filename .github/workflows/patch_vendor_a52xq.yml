@@ -120,13 +120,13 @@ jobs:
           #!/sbin/sh
           OUTFD=$2
           ZIPFILE=$3
-          LOG=/external_sd/patch_vendor.log
-          ui_print() { echo "ui_print $1" > /proc/self/fd/$OUTFD; echo "ui_print" > /proc/self/fd/$OUTFD; echo "$1" >> "$LOG"; }
+          LOG="/tmp/patch_vendor.log"
+          ui_print() { echo "ui_print $1" > /proc/self/fd/$OUTFD; echo "ui_print" > /proc/self/fd/$OUTFD; }
 
           echo "=== Patch Vendor a52xq ===" > "$LOG"
           VEN_BLK="/dev/block/mapper/vendor"
           [ -b "$VEN_BLK" ] || { ui_print "ERROR: $VEN_BLK tidak ditemukan"; exit 1; }
-          
+
           TMPBIN=/tmp/erofs_bin
           mkdir -p "$TMPBIN"
           unzip -oj "$ZIPFILE" "bin/arm64-v8a/fsck.erofs" "bin/arm64-v8a/mkfs.erofs" -d "$TMPBIN"
@@ -138,32 +138,58 @@ jobs:
             exit 1
           fi
 
+          fail_log() {
+            ui_print "ERROR: $1"
+            tail -n 12 "$LOG" | while IFS= read -r line; do
+              ui_print "  $line"
+            done
+            rm -rf "$WORK"
+            exit 1
+          }
+
           WORK=/tmp/vpatch
           rm -rf "$WORK" && mkdir -p "$WORK/pkg" "$WORK/root"
-          unzip -o "$ZIPFILE" "payload/*" -d "$WORK/pkg" >> "$LOG" 2>&1
+          unzip -o "$ZIPFILE" "payload/*" -d "$WORK/pkg" >> "$LOG" 2>&1 || fail_log "gagal ekstrak payload"
+
+          FREE_MB=$(df -m /tmp | awk 'NR==2 {print $4}')
+          ui_print "- Ruang bebas /tmp: ${FREE_MB} MB"
+
+          ui_print "- Dump vendor ke /tmp..."
+          dd if="$VEN_BLK" of="$WORK/vendor_src.img" bs=4M >> "$LOG" 2>&1 || fail_log "gagal dump vendor"
 
           ui_print "- Ekstrak vendor EROFS..."
-          fsck.erofs --extract="$WORK/root" "$VEN_BLK" >> "$LOG" 2>&1 || { ui_print "ERROR: gagal ekstrak vendor"; exit 1; }
-
-          cp -f "$WORK/pkg/payload/libcrypto_sk_shim.so" "$WORK/root/lib64/libcrypto_sk_shim.so"
+          if command -v timeout >/dev/null 2>&1; then
+            timeout 120 fsck.erofs --overwrite --extract="$WORK/root" "$WORK/vendor_src.img" < /dev/null >> "$LOG" 2>&1 || fail_log "gagal/timeout ekstrak"
+          else
+            fsck.erofs --overwrite --extract="$WORK/root" "$WORK/vendor_src.img" < /dev/null >> "$LOG" 2>&1 || fail_log "gagal ekstrak"
+          fi
+          rm -f "$WORK/vendor_src.img"
+          
+          cp -f "$WORK/pkg/payload/libcrypto_sk_shim.so" "$WORK/root/lib64/libcrypto_sk_shim.so" || fail_log "gagal salin shim"
           chmod 0644 "$WORK/root/lib64/libcrypto_sk_shim.so"
-          cp -f "$WORK/pkg/payload/km_diag.rc" "$WORK/root/etc/init/km_diag.rc"
+          cp -f "$WORK/pkg/payload/km_diag.rc" "$WORK/root/etc/init/km_diag.rc" || fail_log "gagal salin rc"
           chmod 0644 "$WORK/root/etc/init/km_diag.rc"
 
           ui_print "- Repack vendor EROFS..."
-          mkfs.erofs -zlz4hc "$WORK/vendor_new.img" "$WORK/root" >> "$LOG" 2>&1 || { ui_print "ERROR: gagal mkfs.erofs"; exit 1; }
+          if command -v timeout >/dev/null 2>&1; then
+            timeout 180 mkfs.erofs -zlz4hc "$WORK/vendor_new.img" "$WORK/root" < /dev/null >> "$LOG" 2>&1 || fail_log "gagal/timeout repack"
+          else
+            mkfs.erofs -zlz4hc "$WORK/vendor_new.img" "$WORK/root" < /dev/null >> "$LOG" 2>&1 || fail_log "gagal repack"
+          fi
 
           NEW_SZ=$(wc -c < "$WORK/vendor_new.img")
           BLK_SZ=$(blockdev --getsize64 "$VEN_BLK")
           echo "NEW_SZ=$NEW_SZ BLK_SZ=$BLK_SZ" >> "$LOG"
-          [ "$NEW_SZ" -le "$BLK_SZ" ] || { ui_print "ERROR: vendor_new.img melebihi ukuran partisi"; exit 1; }
+          [ "$NEW_SZ" -le "$BLK_SZ" ] || fail_log "vendor_new.img melebihi ukuran blok vendor"
 
           ui_print "- Tulis balik ke $VEN_BLK..."
-          dd if="$WORK/vendor_new.img" of="$VEN_BLK" bs=4M >> "$LOG" 2>&1 || { ui_print "ERROR: dd gagal"; exit 1; }
+          blockdev --setrw "$VEN_BLK" >> "$LOG" 2>&1 || true
+          dd if="$WORK/vendor_new.img" of="$VEN_BLK" bs=4M conv=fsync >> "$LOG" 2>&1 || fail_log "gagal tulis vendor"
           sync
           rm -rf "$WORK"
           ui_print "- Selesai! Silakan Reboot System."
           exit 0
+
           EOF
           chmod 0755 pkg/META-INF/com/google/android/update-binary
           echo "#MAGISK" > pkg/META-INF/com/google/android/updater-script
