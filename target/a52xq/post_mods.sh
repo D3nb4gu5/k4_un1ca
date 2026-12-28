@@ -232,9 +232,11 @@ EOF
         || ABORT "post_mods: gagal kompilasi libcrypto_sk_shim.so"
 
 
-    chmod 0644 "$WORK_DIR/vendor/lib64/libcrypto_sk_shim.so"
-    patchelf --add-needed libcrypto_sk_shim.so "$KM_HELPER" \
-        || ABORT "post_mods: gagal patch DT_NEEDED libkeymaster_helper.so"
+chmod 0644 "$WORK_DIR/vendor/lib64/libcrypto_sk_shim.so"
+patchelf --add-needed libc.so "$WORK_DIR/vendor/lib64/libcrypto_sk_shim.so" \
+    || ABORT "post_mods: gagal tambah libc.so ke libcrypto_sk_shim.so"
+patchelf --add-needed libcrypto_sk_shim.so "$KM_HELPER" \
+    || ABORT "post_mods: gagal patch DT_NEEDED libkeymaster_helper.so"
     rm -f /tmp/sk_shim.c
 fi
 
