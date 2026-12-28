@@ -357,13 +357,23 @@ for km_target in \
   done
 
   cat > "$WORK_DIR/vendor/etc/init/km_diag.rc" << 'EOF'
-on post-fs-data
-    exec u:r:su:s0 root root -- /system/bin/sh -c 'mkdir -p /cache && /system/bin/logcat -b all -d > /cache/boot_logcat.txt 2>&1'
+on fs
+    mkdir /cache 0770 system cache
+    exec u:r:su:s0 root root -- /system/bin/sh -c '/system/bin/dmesg > /cache/boot_dmesg.txt 2>&1'
 
-on property:sys.boot_completed=0
-    exec u:r:su:s0 root root -- /system/bin/sh -c 'if ! pidof android.hardware.keymaster@4.0-service >/dev/null 2>&1; then (LD_DEBUG=libs /vendor/bin/hw/android.hardware.keymaster@4.0-service > /cache/km_service.log 2>&1) & else echo "already running" > /cache/km_service.log; fi'
+on post-fs-data
+    exec u:r:su:s0 root root -- /system/bin/sh -c '/system/bin/logcat -b all -d -f /cache/boot_logcat.txt'
 EOF
   chmod 644 "$WORK_DIR/vendor/etc/init/km_diag.rc"
+  if [ -f "$V_FC" ] && ! grep -q '^/vendor/etc/init/km_diag\\\.rc[[:space:]]' "$V_FC"; then
+      printf '/vendor/etc/init/km_diag\\.rc u:object_r:vendor_configs_file:s0\n' >> "$V_FC"
+  fi
+  if [ -f "$V_FS_CFG" ] && ! grep -q '^vendor/etc/init/km_diag\.rc[[:space:]]' "$V_FS_CFG"; then
+      printf 'vendor/etc/init/km_diag.rc 0 0 644 capabilities=0x0\n' >> "$V_FS_CFG"
+  fi
+  if [ -f "$V_FC_CFG" ] && ! grep -q '^/vendor/etc/init/km_diag\\\.rc[[:space:]]' "$V_FC_CFG"; then
+      printf '/vendor/etc/init/km_diag\\.rc u:object_r:vendor_configs_file:s0\n' >> "$V_FC_CFG"
+  fi
 
   # 3. Validasi wajib: hwservicemanager & file .rc harus ada sebelum repack
   HWSM_BIN="$(find "$WORK_DIR/system" "$WORK_DIR/system_ext" -type f -name "hwservicemanager" 2>/dev/null | head -n 1)"
