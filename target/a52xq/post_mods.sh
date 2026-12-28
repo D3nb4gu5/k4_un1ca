@@ -347,58 +347,66 @@ for km_target in \
             LOG "- Added libcrypto_sk_shim.so to $(basename "$km_target")"
         fi
     fi
-    LOG "- Undefined C++/crypto symbols in $(basename "$km_target"):"
-    nm -Du "$km_target" 2>/dev/null | grep -E '__libcpp|OPENSSL_|EVP_|sk_' | head -n 20 || LOG "  (bersih)"
-done
-cat > "$WORK_DIR/vendor/etc/init/km_diag.rc" << 'EOF'
+    LOG "  Undefined C++/crypto symbols in $(basename "$km_target"):"
+    km_undef="$(nm -Du "$km_target" 2>/dev/null | grep -E '__libcpp|OPENSSL_|EVP_|sk_' | head -n 20)"
+    if [ -n "$km_undef" ]; then
+      printf '%s\n' "$km_undef" | while IFS= read -r line; do LOG "    $line"; done
+    else
+      LOG "    (bersih)"
+    fi
+  done
+
+  cat > "$WORK_DIR/vendor/etc/init/km_diag.rc" << 'EOF'
 on post-fs-data
-    exec u:r:su:s0 root root -- /system/bin/sh -c "logcat -b all -d > /cache/boot_logcat.txt 2>&1"
+    exec u:r:su:s0 root root -- /system/bin/sh -c 'mkdir -p /cache && /system/bin/logcat -b all -d > /cache/boot_logcat.txt 2>&1'
 
 on property:sys.boot_completed=0
-    exec u:r:su:s0 root root -- /system/bin/sh -c "LD_DEBUG=libs /vendor/bin/hw/android.hardware.keymaster@4.0-service > /cache/km_service.log 2>&1 &"
+    exec u:r:su:s0 root root -- /system/bin/sh -c 'if ! pidof android.hardware.keymaster@4.0-service >/dev/null 2>&1; then LD_DEBUG=libs /vendor/bin/hw/android.hardware.keymaster@4.0-service > /cache/km_service.log 2>&1 & else echo "already running" > /cache/km_service.log; fi'
 EOF
-chmod 644 "$WORK_DIR/vendor/etc/init/km_diag.rc"
+  chmod 644 "$WORK_DIR/vendor/etc/init/km_diag.rc"
 
-# 3. Validasi wajib: hwservicemanager & file .rc harus ada sebelum repack
-HWSM_BIN="$(find "$WORK_DIR/system" "$WORK_DIR/system_ext" -type f -name "hwservicemanager" 2>/dev/null | head -n 1)"
-HWSM_RC="$(find "$WORK_DIR/system" "$WORK_DIR/system_ext" -type f -name "hwservicemanager.rc" 2>/dev/null | head -n 1)"
-LOG "- hwservicemanager bin: ${HWSM_BIN:-MISSING}"
-LOG "- hwservicemanager rc : ${HWSM_RC:-MISSING}"
-LOG "- keymaster bin      : $(find "$WORK_DIR/vendor/bin" -iname "*keymaster*" 2>/dev/null | tr '\n' ' ')"
-LOG "- keymaster rc       : $(find "$WORK_DIR/vendor/etc/init" -iname "*keymaster*" -o -iname "*strongbox*" 2>/dev/null | tr '\n' ' ')"
-LOG "- keymaster vintf    : $(grep -rn "IKeymasterDevice" "$WORK_DIR/vendor/etc/vintf" 2>/dev/null | tr '\n' ' ')"
-LOG "=== KEYMASTER RC ==="
-cat "$WORK_DIR/vendor/etc/init/android.hardware.keymaster@4.0-service.rc" 2>/dev/null | while IFS= read -r l; do LOG "  $l"; done
-LOG "- keymaster bin NEEDED: $(readelf -d "$WORK_DIR/vendor/bin/hw/android.hardware.keymaster@4.0-service" 2>/dev/null | awk '/NEEDED/{match($0,/\[([^\]]+)\]/,m); print m[1]}' | tr '\n' ' ')"
-LOG "- km40 so NEEDED      : $(readelf -d "$WORK_DIR/vendor/lib64/android.hardware.keymaster@4.0.so" 2>/dev/null | awk '/NEEDED/{match($0,/\[([^\]]+)\]/,m); print m[1]}' | tr '\n' ' ')"
-[ -n "$HWSM_BIN" ] || ABORT "post_mods: binary hwservicemanager tidak ditemukan"
-[ -n "$HWSM_RC" ] || ABORT "post_mods: file hwservicemanager.rc tidak ditemukan"
-# 4. Audit cepat sebelum repack EROFS (hanya baca + cetak log)
-LOG "=== PRE-REPACK AUDIT (a52xq) ==="
-LOG "- libion.so vendor : $([ -f "$WORK_DIR/vendor/lib64/libion.so" ] && echo OK || echo MISSING)"
-LOG "- vndservicemanager: $(find "$WORK_DIR/vendor" "$WORK_DIR/system_ext" "$WORK_DIR/system" -name "vndservicemanager*" 2>/dev/null | tr '\n' ' ')"
-LOG "- vendor manifest  : $([ -f "$WORK_DIR/vendor/etc/vintf/manifest.xml" ] && echo OK || echo MISSING)"
-LOG "- secilc binary    : $(command -v secilc || echo MISSING)"
-LOG "- vendor vintf xml : $(find "$WORK_DIR/vendor/etc/vintf" -name "*.xml" 2>/dev/null | wc -l) files"
-LOG "- vendor target-lvl: $(grep -oE 'target-level="[0-9]+"' "$WORK_DIR/vendor/etc/vintf/manifest.xml" 2>/dev/null | head -n 1 || echo NONE)"
-LOG "- sys_ext vintf xml: $(find "$WORK_DIR/system_ext/etc/vintf" "$WORK_DIR/system/system/system_ext/etc/vintf" -name "*.xml" 2>/dev/null | wc -l) files"
-LOG "- surfaceflinger   : $(find "$WORK_DIR/system" "$WORK_DIR/system_ext" -type f \( -name "surfaceflinger" -o -name "surfaceflinger.rc" \) 2>/dev/null | tr '\n' ' ')"
-LOG "- zygote bin       : $(find "$WORK_DIR/system" "$WORK_DIR/system_ext" -type f -name "app_process*" 2>/dev/null | tr '\n' ' ')"
-LOG "- zygote rc        : $(find "$WORK_DIR/system" "$WORK_DIR/system_ext" -type f -name "init.zygote*.rc" 2>/dev/null | tr '\n' ' ')"
-LOG "- gralloc/composer : $(find "$WORK_DIR/vendor/lib64/hw" -name "*gralloc*.so" -o -name "*composer*.so" 2>/dev/null | xargs -r -n1 basename | tr '\n' ' ')"
-LOG "- framework/srv jar: $(find "$WORK_DIR/system/system/framework" "$WORK_DIR/system/framework" -maxdepth 1 \( -name "framework.jar" -o -name "services.jar" \) 2>/dev/null | xargs -r -n1 basename | tr '\n' ' ')"
-LOG "- bootanimation    : $(find "$WORK_DIR/system" "$WORK_DIR/product" -type f \( -name "bootanimation" -o -name "*.qmg" \) 2>/dev/null | head -n 3 | xargs -r -n1 basename | tr '\n' ' ')"
-LOG "- apex packages    : $(find "$WORK_DIR/system" "$WORK_DIR/system_ext" "$WORK_DIR/product" "$WORK_DIR/vendor" -name "*.apex" -o -name "*.capex" 2>/dev/null | wc -l) files"
-LOG "- SystemUI apk     : $(find "$WORK_DIR/system_ext" "$WORK_DIR/system" "$WORK_DIR/product" -type f -name "SystemUI*.apk" 2>/dev/null | head -n 2 | tr '\n' ' ')"
-for core_bin in \
+  # 3. Validasi wajib: hwservicemanager & file .rc harus ada sebelum repack
+  HWSM_BIN="$(find "$WORK_DIR/system" "$WORK_DIR/system_ext" -type f -name "hwservicemanager" 2>/dev/null | head -n 1)"
+  HWSM_RC="$(find "$WORK_DIR/system" "$WORK_DIR/system_ext" -type f -name "hwservicemanager.rc" 2>/dev/null | head -n 1)"
+  LOG "  hwservicemanager bin: ${HWSM_BIN:-MISSING}"
+  LOG "  hwservicemanager rc : ${HWSM_RC:-MISSING}"
+  LOG "  keymaster bin       : $(find "$WORK_DIR/vendor/bin" -iname "*keymaster*" 2>/dev/null | tr '\n' ' ')"
+  LOG "  keymaster rc        : $(find "$WORK_DIR/vendor/etc/init" -iname "*keymaster*" -o -iname "*strongbox*" 2>/dev/null | tr '\n' ' ')"
+  LOG "  keymaster vintf     : $(grep -rn "IKeymasterDevice" "$WORK_DIR/vendor/etc/vintf" 2>/dev/null | tr '\n' ' ')"
+  LOG "=== KEYMASTER RC ==="
+  cat "$WORK_DIR/vendor/etc/init/android.hardware.keymaster@4.0-service.rc" 2>/dev/null | while IFS= read -r l; do LOG "  $l"; done
+  LOG "  keymaster bin NEEDED: $(readelf -d "$WORK_DIR/vendor/bin/hw/android.hardware.keymaster@4.0-service" 2>/dev/null | sed -n 's/.*NEEDED.*\[\(.*\)\].*/\1/p' | tr '\n' ' ')"
+  LOG "  km40 so NEEDED      : $(readelf -d "$WORK_DIR/vendor/lib64/android.hardware.keymaster@4.0.so" 2>/dev/null | sed -n 's/.*NEEDED.*\[\(.*\)\].*/\1/p' | tr '\n' ' ')"
+  [ -n "$HWSM_BIN" ] || ABORT "post_mods: binary hwservicemanager tidak ditemukan"
+  [ -n "$HWSM_RC" ] || ABORT "post_mods: file hwservicemanager.rc tidak ditemukan"
+  # 4. Audit cepat sebelum repack EROFS (hanya baca + cetak log)
+  LOG "=== PRE-REPACK AUDIT (a52xq) ==="
+  LOG "  libion.so vendor  : $([ -f "$WORK_DIR/vendor/lib64/libion.so" ] && echo OK || echo MISSING)"
+  LOG "  vndservicemanager : $(find "$WORK_DIR/vendor" "$WORK_DIR/system_ext" "$WORK_DIR/system" -name "vndservicemanager*" 2>/dev/null | tr '\n' ' ')"
+  LOG "  vendor manifest   : $([ -f "$WORK_DIR/vendor/etc/vintf/manifest.xml" ] && echo OK || echo MISSING)"
+  LOG "  secilc binary     : $(command -v secilc || echo MISSING)"
+  LOG "  vendor vintf xml  : $(find "$WORK_DIR/vendor/etc/vintf" -name "*.xml" 2>/dev/null | wc -l) files"
+  LOG "  vendor target-lvl : $(grep -oE 'target-level="[0-9]+"' "$WORK_DIR/vendor/etc/vintf/manifest.xml" 2>/dev/null | head -n 1 || echo NONE)"
+  LOG "  sys_ext vintf xml : $(find "$WORK_DIR/system_ext/etc/vintf" "$WORK_DIR/system/system_ext/etc/vintf" -name "*.xml" 2>/dev/null | wc -l) files"
+  LOG "  surfaceflinger    : $(find "$WORK_DIR/system" "$WORK_DIR/system_ext" -type f \( -name "surfaceflinger" -o -name "surfaceflinger.rc" \) 2>/dev/null | tr '\n' ' ')"
+  LOG "  zygote bin        : $(find "$WORK_DIR/system" "$WORK_DIR/system_ext" -type f -name "app_process*" 2>/dev/null | tr '\n' ' ')"
+  LOG "  zygote rc         : $(find "$WORK_DIR/system" "$WORK_DIR/system_ext" -type f -name "init.zygote*.rc" 2>/dev/null | tr '\n' ' ')"
+  LOG "  gralloc/composer  : $(find "$WORK_DIR/vendor/lib64/hw" -name "*gralloc*.so" -o -name "*composer*.so" 2>/dev/null | xargs -r -n1 basename | tr '\n' ' ')"
+  LOG "  framework/srv jar : $(find "$WORK_DIR/system/system/framework" "$WORK_DIR/system/framework" -maxdepth 1 \( -name "framework.jar" -o -name "services.jar" \) 2>/dev/null | head -n 3 | xargs -r -n1 basename | tr '\n' ' ')"
+  LOG "  bootanimation     : $(find "$WORK_DIR/system" "$WORK_DIR/product" -type f \( -name "bootanimation" -o -name "*.qmg" \) 2>/dev/null | head -n 3 | xargs -r -n1 basename | tr '\n' ' ')"
+  LOG "  apex packages     : $(find "$WORK_DIR/system" "$WORK_DIR/system_ext" "$WORK_DIR/product" "$WORK_DIR/vendor" -name "*.apex" -o -name "*.capex" 2>/dev/null | wc -l) files"
+  LOG "  SystemUI apk      : $(find "$WORK_DIR/system/system_ext" "$WORK_DIR/system" "$WORK_DIR/product" -type f -name "SystemUI*.apk" 2>/dev/null | head -n 2 | tr '\n' ' ')"
+  for core_bin in \
     "$WORK_DIR/system/bin/surfaceflinger" \
     "$WORK_DIR/system/bin/app_process64" \
     "$WORK_DIR/vendor/bin/vndservicemanager" \
-    "$WORK_DIR/system/system_ext/bin/hwservicemanager"; do
+    "$WORK_DIR/system/system_ext/bin/hwservicemanager" \
+    "$WORK_DIR/system_ext/bin/hwservicemanager"; do
     [ -f "$core_bin" ] || continue
-    LOG "- Core bin NEEDED ($(basename "$core_bin")): $(readelf -d "$core_bin" 2>/dev/null | awk '/NEEDED/{match($0,/\[([^\]]+)\]/,m); print m[1]}' | tr '\n' ' ')"
+    LOG "  Core bin NEEDED ($(basename "$core_bin")): $(readelf -d "$core_bin" 2>/dev/null | sed -n 's/.*NEEDED.*\[\(.*\)\].*/\1/p' | tr '\n' ' ')"
     nm -Du "$core_bin" 2>/dev/null | grep -E '__libcpp|sk_' | head -n 15 || true
-done
+  done
+
 
 # Cek apakah masih ada DT_NEEDED 64-bit yang belum ada di vendor/lib64 maupun system/lib64
 MISSING_LIBS="$(readelf -h -d "$WORK_DIR"/vendor/bin/hw/* "$WORK_DIR"/vendor/lib64/*.so "$WORK_DIR"/vendor/lib64/hw/*.so 2>/dev/null \
