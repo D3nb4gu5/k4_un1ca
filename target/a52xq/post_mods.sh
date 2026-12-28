@@ -394,6 +394,8 @@ for km_target in \
     LOG "  Truly missing C++/crypto symbols in $(basename "$km_target"):"
     if [ -n "$km_missing" ]; then
         printf '%s\n' "$km_missing" | while IFS= read -r line; do LOG "    $line"; done
+        rm -f "$VENDOR_DEF_SYMS"
+unset VENDOR_DEF_SYMS km_target km_missing
     else
         LOG "    (bersih)"
     fi
