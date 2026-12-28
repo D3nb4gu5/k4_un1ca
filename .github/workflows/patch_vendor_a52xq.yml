@@ -23,10 +23,10 @@ jobs:
           URL="https://${BASE}.com/${ORG}/${REPO}/releases/download/${TAG}/${FILE}"
           curl -fSL "$URL" -o /tmp/erofs_dl/erofs.zip
           unzip -oq /tmp/erofs_dl/erofs.zip -d /tmp/erofs_dl
-          cp "$(find /tmp/erofs_dl -type f -name 'fsck.erofs' | head -n1)" pkg/bin/arm64-v8a/fsck.erofs
+          cp "$(find /tmp/erofs_dl -type f -name 'extract.erofs' | head -n1)" pkg/bin/arm64-v8a/extract.erofs
           cp "$(find /tmp/erofs_dl -type f -name 'mkfs.erofs' | head -n1)" pkg/bin/arm64-v8a/mkfs.erofs
-          chmod 0755 pkg/bin/arm64-v8a/fsck.erofs pkg/bin/arm64-v8a/mkfs.erofs
-
+          chmod 0755 pkg/bin/arm64-v8a/extract.erofs pkg/bin/arm64-v8a/mkfs.erofs
+          
       - name: Build libcrypto_sk_shim.so (with libc.so)
         run: |
           mkdir -p pkg/payload pkg/META-INF/com/google/android
