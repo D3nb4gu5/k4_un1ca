@@ -292,22 +292,21 @@ for _pass in 1 2 3 4 5 6 7 8; do
     for lib in $(readelf -h -d "$WORK_DIR"/vendor/bin/hw/* "$WORK_DIR"/vendor/lib64/*.so "$WORK_DIR"/vendor/lib64/hw/*.so 2>/dev/null \
         | awk '/Class:/{is64=($2=="ELF64")} is64 && /NEEDED/{match($0,/\[([^\]]+)\]/,m); if(m[1]!="" && m[1] !~ /^(libc|libdl|libm)\.so$/) print m[1]}' \
         | sort -u); do
-
         [ -e "$WORK_DIR/vendor/lib64/$lib" ] && continue
         for src_dir in \
+            ${FW_A52XQ:+"$FW_A52XQ/vendor/lib64"} \
+            ${FW_A52XQ:+"$FW_A52XQ/odm/lib64"} \
+            ${FW_A52XQ:+"$FW_A52XQ/system/system/lib64"} \
+            ${FW_A52XQ:+"$FW_A52XQ/system/lib64"} \
             "$WORK_DIR/system/system/lib64" \
             "$WORK_DIR/system/lib64" \
             "$WORK_DIR/system_ext/lib64" \
             "$WORK_DIR/system/system/system_ext/lib64" \
             "$WORK_DIR/product/lib64" \
             "$WORK_DIR/odm/lib64" \
-            ${FW_A52XQ:+"$FW_A52XQ/system/system/lib64"} \
-            ${FW_A52XQ:+"$FW_A52XQ/system/lib64"} \
             ${FW_A52XQ:+"$FW_A52XQ/system_ext/lib64"} \
             ${FW_A52XQ:+"$FW_A52XQ/system/system/system_ext/lib64"} \
-            ${FW_A52XQ:+"$FW_A52XQ/vendor/lib64"} \
-            ${FW_A52XQ:+"$FW_A52XQ/product/lib64"} \
-            ${FW_A52XQ:+"$FW_A52XQ/odm/lib64"}; do
+            ${FW_A52XQ:+"$FW_A52XQ/product/lib64"}; do
             if [ -f "$src_dir/$lib" ]; then
                 cp -f "$src_dir/$lib" "$WORK_DIR/vendor/lib64/$lib"
                 chmod 644 "$WORK_DIR/vendor/lib64/$lib"
