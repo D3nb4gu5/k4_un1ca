@@ -268,8 +268,9 @@ jobs:
           REPO_PATH="D3nb4gu5/Daydream_kernel_a52xq"
           SAFE_VARIAN="$(echo "${{ inputs.varian }}" | tr '+' '-')"
           PREFIX="Daydream-kernel-${SAFE_VARIAN}-build"
-          KERNEL_ZIP="$(gh release view Kernel_A52xq --repo "$REPO_PATH" --json assets \
-            --jq "[.assets[].name | select(startswith(\"${PREFIX}\") and endswith(\".zip\"))] | sort | last")"
+          KERNEL_ZIP=$(gh release view Kernel_A52xq --repo "$REPO_PATH" --json assets \
+          --jq "[.assets[] | select((.name | startswith(\"${PREFIX}\")) and (.name | endswith(\".zip\")))] | sort_by(.createdAt) | last | .name")
+
           test -n "$KERNEL_ZIP" && [ "$KERNEL_ZIP" != "null" ] || { echo "Aset ${PREFIX}*.zip tidak ditemukan di Kernel_A52xq"; exit 1; }
           echo "Mengunduh kernel: $KERNEL_ZIP"
           gh release download Kernel_A52xq --repo "$REPO_PATH" --pattern "$KERNEL_ZIP" --clobber
