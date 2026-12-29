@@ -261,6 +261,89 @@ jobs:
           export ALLOW_NO_PROFMAN=true
           ./scripts/make_rom.sh --build-rom-zip
          
+      - name: Copy missing 64-bit vendor libs
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          import shutil
+          import subprocess
+
+          work = Path("out/target/a52xq/work_dir")
+          stock = Path("out/fw/SM-A526B_XSP")
+          dst_dir = work / "vendor/lib64"
+          dst_dir.mkdir(parents=True, exist_ok=True)
+
+          apex_libs = {
+              "libc.so",
+              "libm.so",
+              "libdl.so",
+              "libdl_android.so",
+              "libandroidicu.so",
+          }
+
+          lib_dirs = [
+              work / "system/system/lib64",
+              work / "system/system/lib64/hw",
+              work / "system/system/system_ext/lib64",
+              work / "system/system/system_ext/lib64/hw",
+              work / "system/system/product/lib64",
+              work / "vendor/lib64",
+              work / "vendor/lib64/hw",
+          ]
+
+          present = set()
+          for d in lib_dirs:
+              if d.exists():
+                  for f in d.glob("*.so"):
+                      present.add(f.name)
+
+          stock_index = {}
+          if stock.exists():
+              for f in stock.rglob("*.so"):
+                  if "/lib64/" in f.as_posix() and f.name not in stock_index:
+                      stock_index[f.name] = f
+
+          needed = set()
+          scan_targets = [work / "vendor/bin", work / "vendor/lib64"]
+          for root in scan_targets:
+              if not root.exists():
+                  continue
+              for f in root.rglob("*"):
+                  if not f.is_file():
+                      continue
+                  if f.suffix != ".so" and "/bin/" not in f.as_posix():
+                      continue
+                  res = subprocess.run(
+                      ["readelf", "-d", str(f)],
+                      capture_output=True,
+                      text=True,
+                      errors="ignore",
+                  )
+                  for line in res.stdout.splitlines():
+                      if "(NEEDED)" in line and "[" in line and "]" in line:
+                          name = line.split("[", 1)[1].split("]", 1)[0].strip()
+                          if name.endswith(".so"):
+                              needed.add(name)
+
+          missing = sorted(needed - present - apex_libs)
+          in_stock = [n for n in missing if n in stock_index]
+          not_in_stock = [n for n in missing if n not in stock_index]
+
+          print(f"=== DISALIN DARI STOK TARGET ({len(in_stock)}) ===")
+          for n in in_stock:
+              src = stock_index[n]
+              dst = dst_dir / n
+              if not dst.exists():
+                  shutil.copy2(src, dst)
+                  os.chmod(dst, 0o644)
+              print(f"  [COPIED 0644] {n} <- {src}")
+
+          print(f"=== TIDAK ADA DI STOK TARGET ({len(not_in_stock)}) ===")
+          for n in not_in_stock:
+              print(f"  [SKIP/OPSIONAL] {n}")
+          PY
+         
       - name: Inject Daydream Kernel
         env:
           GH_TOKEN: ${{ github.token }}
