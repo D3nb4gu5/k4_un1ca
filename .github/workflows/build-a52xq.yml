@@ -2,30 +2,15 @@ name: Build ROM (a52xq)
 
 on:
   workflow_dispatch:
-    inputs:
-      varian:
-        description: "Pilih varian kernel Daydream"
-        type: choice
-        required: true
-        default: "KSU+Permissive"
-        options:
-          - KSU+Permissive
-          - KSU+Enforcing
-          - KSU+Permissive+SUSFS
-          - KSU+Enforcing+SUSFS
-          - NoKSU+Permissive
-          - NoKSU+Enforcing
 
 permissions:
   contents: write
 
-
 jobs:
-  build-a52xq:
-    name: Build ROM (a52xq)
+  rom:
     runs-on: ubuntu-24.04
-
     steps:
+    
       - name: Checkout repo
         uses: actions/checkout@v5
         with:
