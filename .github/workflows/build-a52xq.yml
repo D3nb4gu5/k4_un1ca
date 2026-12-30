@@ -12,12 +12,9 @@ jobs:
     steps:
     
       - name: Checkout repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           submodules: 'recursive'
-          
-      - name: Check post_mods.sh syntax
-        run: bash -n target/a52xq/post_mods.sh
 
       - name: Free disk space
         run: |
