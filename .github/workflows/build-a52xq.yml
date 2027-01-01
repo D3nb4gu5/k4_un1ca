@@ -199,12 +199,23 @@ jobs:
           
       - name: Clean cache archive before Build ROM
         run: rm -f fw-cache.tar.zst && df -h
-        
+
+      
       - name: Install shim build tools
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq gcc-aarch64-linux-gnu patchelf
-          
+          sudo apt-get install -y -qq gcc-aarch64-linux-gnu patch mkbootimg
+          if ! command -v unpack_bootimg &> /dev/null; then
+            gh repo clone LineageOS/android_system_tools_mkbootimg /tmp/mkbootimg -- --depth=1
+            sudo cp /tmp/mkbootimg/unpack_bootimg.py /usr/local/bin/unpack_bootimg
+            sudo cp /tmp/mkbootimg/mkbootimg.py /usr/local/bin/mkbootimg
+            sudo chmod +x /usr/local/bin/unpack_bootimg /usr/local/bin/mkbootimg
+            rm -rf /tmp/mkbootimg
+          fi
+
+
       - name: Ensure secilc for SELinux policy check
         run: |
           SECILC_BIN="$(find "$PWD" -maxdepth 5 -type f -name secilc -executable 2>/dev/null | head -n 1)"
