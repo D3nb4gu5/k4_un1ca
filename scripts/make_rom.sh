@@ -214,7 +214,7 @@ if $BUILD_TARGET_FILES || $BUILD_FLASHABLE_ZIP; then
     if [ ! -f "$OUT_DIR/$ZIP_FILE_NAME" ]; then
         LOG_STEP_IN true "Creating target-files zip"
         rm -rf "$FW_DIR"/* "$ODIN_DIR"/* 2>/dev/null; 
-# Pangkas ~1.8 GB folder aplikasi/media non-inti tepat sebelum build image ext4
+# Pangkas folder aplikasi/media non-inti tepat sebelum build image erofs (Now Brief dipertahankan)
 for item in \
   system/system/preload system/system/hidden system/system/cameradata \
   system/system/tts system/system/media/video \
@@ -231,7 +231,7 @@ for item in \
   system/system/priv-app/SamsungPassAutofill_v1 system/system/app/DictDiotek \
   system/system/priv-app/PhotoRemasterService system/system/priv-app/LiveDrawing \
   system/system/app/SBrowser system/system/priv-app/YourPhone_P1_5 \
-  system/system/priv-app/Routine system/system/app/SamsungTTS \
+  system/system/app/SamsungTTS \
   system/system/priv-app/SecLiveWallpapersPicker system/system/priv-app/ThemeStore \
   system/system/priv-app/GalaxyStore system/system/priv-app/OneDrive_Samsung_v3 \
   system/system/priv-app/Microsoft_Office_Word system/system/priv-app/Microsoft_Office_Excel \
@@ -248,21 +248,21 @@ for item in \
   rm -rf "$WORK_DIR/$item"
 done
 
-# Pangkas tambahan ~1.2 GB folder non-inti dengan wildcard agar pasti di bawah 10 GB
+# Pangkas tambahan folder non-inti dengan wildcard (kecuali Now Brief & Personal Data Engine)
 find "$WORK_DIR/system/system/app" "$WORK_DIR/system/system/priv-app" "$WORK_DIR/product/app" "$WORK_DIR/product/priv-app" -maxdepth 1 -type d \( \
   -iname "*Bixby*" -o -iname "*Game*" -o -iname "*Emoji*" -o -iname "*Sticker*" -o \
   -iname "*Office*" -o -iname "*Facebook*" -o -iname "*FB*" -o -iname "*Theme*" -o \
   -iname "*Wallpaper*" -o -iname "*VideoEditor*" -o -iname "*PhotoEditor*" -o \
-  -iname "*Health*" -o -iname "*Notes*" -o -iname "*Voice*" -o -iname "*Kids*" -o \
-  -iname "*Pass*" -o -iname "*Pay*" -o -iname "*Reminder*" -o -iname "*Tips*" -o \
-  -iname "*Manual*" -o -iname "*Sketch*" -o -iname "*Studio*" -o -iname "*AI*" -o \
-  -iname "*Routine*" -o -iname "*SmartSwitch*" -o -iname "*Wearable*" -o -iname "*Gear*" -o \
-  -iname "*DeX*" -o -iname "*Edge*" -o -iname "*Brief*" -o -iname "*Finder*" -o \
+  -iname "*Notes*" -o -iname "*Voice*" -o -iname "*Kids*" -o \
+  -iname "*Pass*" -o -iname "*Pay*" -o -iname "*Tips*" -o \
+  -iname "*Manual*" -o -iname "*Sketch*" -o -iname "*Studio*" -o \
+  -iname "*SmartSwitch*" -o -iname "*Wearable*" -o -iname "*Gear*" -o \
+  -iname "*DeX*" -o -iname "*Edge*" -o -iname "*Finder*" -o \
   -iname "*Free*" -o -iname "*News*" -o -iname "*TVPlus*" -o -iname "*Cloud*" \
-\) ! -iname "*SecSettings*" ! -iname "*SystemUI*" ! -iname "*Camera*" ! -iname "*Dialer*" ! -iname "*Telecom*" ! -iname "*Telephony*" ! -iname "*Audio*" ! -iname "*Media*" ! -iname "*Display*" ! -iname "*Wifi*" ! -iname "*Bluetooth*" ! -iname "*Nfc*" ! -iname "*Biometric*" ! -iname "*Keyguard*" ! -iname "*Launcher*" -exec rm -rf {} + 2>/dev/null || true
-echo "Wildcard bloatware trim selesai!"
+\) ! -iname "*SecSettings*" ! -iname "*SystemUI*" ! -iname "*Brief*" ! -iname "*Intelligence*" ! -iname "*PersonalData*" ! -iname "*Routine*" ! -iname "*Reminder*" ! -iname "*Health*" ! -iname "*Camera*" ! -iname "*Dialer*" ! -iname "*Telecom*" ! -iname "*Telephony*" ! -iname "*Audio*" ! -iname "*Media*" ! -iname "*Display*" ! -iname "*Wifi*" ! -iname "*Bluetooth*" ! -iname "*Nfc*" ! -iname "*Biometric*" ! -iname "*Keyguard*" ! -iname "*Launcher*" -exec rm -rf {} + 2>/dev/null || true
+echo "Wildcard bloatware selesai!"
 
-echo "Selesai memangkas bloatware sebelum pengemasan ext4!"
+echo "Selesai memangkas bloatware sebelum pengemasan erofs!"
 
 "$SRC_DIR/scripts/internal/create_target_files_zip.sh" "$OUT_DIR/$ZIP_FILE_NAME" || exit 1
         LOG_STEP_OUT
