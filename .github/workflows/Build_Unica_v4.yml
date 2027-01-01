@@ -1,4 +1,4 @@
-name: Build ROM (a52xq)
+name: Build ROM k4 UN1CA
 
 on:
   workflow_dispatch:
