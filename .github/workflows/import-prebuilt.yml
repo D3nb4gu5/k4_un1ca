@@ -16,7 +16,7 @@ jobs:
       - name: Pull prebuilts/samsung/b0sxxx
         run: |
           HOST="github.com"
-          git clone --depth=1 --filter=blob:none --sparse --branch sm7225 "https://x-access-token:${{ secrets.MY_TOKEN }}@${HOST}/d3nbdgu5-ports/UN1CA_SM7225.git" /tmp/source_repo
+          git clone --depth=1 --filter=blob:none --sparse --branch sm7225 "https://x-access-token:${{ secrets.MY_TOKEN }}@${HOST}/d3nb4gu5-ports/UN1CA_SM7225.git" /tmp/source_repo
           git -C /tmp/source_repo sparse-checkout set prebuilts/samsung/b0sxxx
           mkdir -p prebuilts/samsung
           rm -rf prebuilts/samsung/b0sxxx
