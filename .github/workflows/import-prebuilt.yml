@@ -13,15 +13,15 @@ jobs:
       - name: Checkout current repo
         uses: actions/checkout@v4
 
-      - name: Download and extract prebuilts/samsung/b0sxxx
+      - name: Pull prebuilts/samsung/b0sxxx
         run: |
           HOST="github.com"
-          curl -fsSL "https://${HOST}/d3nbdgu5-ports/UN1CA_SM7225/archive/refs/heads/sm7225.zip" -o /tmp/repo.zip
-          unzip -q /tmp/repo.zip "UN1CA_SM7225-sm7225/prebuilts/samsung/b0sxxx/*" -d /tmp/extracted
+          git clone --depth=1 --filter=blob:none --sparse --branch sm7225 "https://x-access-token:${{ secrets.MY_TOKEN }}@${HOST}/D3nbdgu5-ports/UN1CA_SM7225.git" /tmp/source_repo
+          git -C /tmp/source_repo sparse-checkout set prebuilts/samsung/b0sxxx
           mkdir -p prebuilts/samsung
           rm -rf prebuilts/samsung/b0sxxx
-          cp -r /tmp/extracted/UN1CA_SM7225-sm7225/prebuilts/samsung/b0sxxx prebuilts/samsung/
-          rm -rf /tmp/repo.zip /tmp/extracted
+          cp -r /tmp/source_repo/prebuilts/samsung/b0sxxx prebuilts/samsung/
+          rm -rf /tmp/source_repo
 
       - name: Commit and push to repository
         run: |
