@@ -251,6 +251,52 @@ jobs:
           sudo cp out/tools/bin/unpack_bootimg out/tools/bin/mkbootimg /usr/bin/
           rm -rf /tmp/mkbootimg
           ./scripts/make_rom.sh --build-rom-zip
+
+      - name: Verifikasi kernel Daydream di dalam ZIP ROM
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP_FILE=$(find "$OUT_DIR" out -maxdepth 2 -type f -name "*.zip" 2>/dev/null | head -n 1)
+          test -n "$ZIP_FILE"
+
+          TMP_CHK="/tmp/verify_boot"
+          rm -rf "$TMP_CHK"
+          mkdir -p "$TMP_CHK"
+
+          unzip -p "$ZIP_FILE" boot.img > "$TMP_CHK/boot.img"
+          python3 - "$TMP_CHK/boot.img" <<'PY'
+          import gzip, re, sys, zlib
+
+          data = open(sys.argv[1], "rb").read()
+          blobs = [data]
+
+          # Cari stream gzip (kernel Image.gz di dalam boot.img)
+          for m in re.finditer(b"\x1f\x8b\x08", data):
+              try:
+                  blobs.append(zlib.decompressobj(16 + zlib.MAX_WBITS).decompress(data[m.start():]))
+              except Exception:
+                  pass
+
+          found = []
+          for b in blobs:
+              for m in re.finditer(rb"Linux version [^\x00\r\n]{10,140}", b):
+                  line = m.group(0).decode("utf-8", "ignore")
+                  if line not in found:
+                      found.append(line)
+
+          print("=== Versi kernel di dalam boot.img ===")
+          for line in found:
+              print(line)
+
+          if not any("Daydream" in line for line in found):
+              print("::error::Kernel Daydream TIDAK ditemukan di dalam boot.img!")
+              sys.exit(1)
+
+          print("OK: Kernel Daydream terkonfirmasi masuk di boot.img.")
+          PY
+
+          rm -rf "$TMP_CHK"
+          
          
       - name: Upload ROM to GitHub Release
         env:
