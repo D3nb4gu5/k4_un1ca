@@ -230,7 +230,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-
           mkdir -p target/a52xq/overlay
           cp -r target/a52sxq/overlay/* target/a52xq/overlay/ 2>/dev/null || true
           sed -i 's/ABORT "PowerManagerUtil.smali not found/LOGW "PowerManagerUtil.smali not found/g' unica/patches/product_feature/customize.sh || true
