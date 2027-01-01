@@ -6,7 +6,7 @@ LOG "- Extracting boot.img"
 EVAL "mkdir -p \"$TMP_DIR\""
 EVAL "cp -a \"$WORK_DIR/kernel/boot.img\" \"$TMP_DIR/boot.img\""
 
-MKBOOTIMG_ARGS="$(unpack_booting --boot_img "$TMP_DIR/boot.img" --out "$TMP_DIR/out")"
+MKBOOTIMG_ARGS="$(unpack_bootimg --boot_img "$TMP_DIR/boot.img" --out "$TMP_DIR/out")"
 
 [ ! -f "$TMP_DIR/out/kernel" ] && ABORT "Failed to extract boot.img\n\n$MKBOOTIMG_ARGS"
 
