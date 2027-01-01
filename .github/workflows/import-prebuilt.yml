@@ -14,20 +14,26 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Pull prebuilts/samsung/b0sxxx
+        uses: actions/checkout@v4
+        with:
+          repository: mate9/UN1CA_SM7125
+          ref: seventeen
+          path: source_repo
+          sparse-checkout: |
+            prebuilts/samsung/b0sxxx
+          sparse-checkout-cone-mode: false
+
+      - name: Copy and clean up
         run: |
-          HOST="github.com"
-          GIT_TERMINAL_PROMPT=0 git clone --depth=1 --filter=blob:none --sparse --branch seventeen "https://${HOST}/mate9/UN1CA_SM7125.git" /tmp/source_repo
-          git -C /tmp/source_repo sparse-checkout set prebuilts/samsung/b0sxxx
           mkdir -p prebuilts/samsung
           rm -rf prebuilts/samsung/b0sxxx
-          cp -r /tmp/source_repo/prebuilts/samsung/b0sxxx prebuilts/samsung/
-          rm -rf /tmp/source_repo
+          cp -r source_repo/prebuilts/samsung/b0sxxx prebuilts/samsung/
+          rm -rf source_repo
 
       - name: Commit and push to repository
         run: |
-          HOST="github.com"
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.${HOST}"
+          git config user.email "github-actions[bot]@https://github.com"
           git add prebuilts/samsung/b0sxxx
           if ! git diff --staged --quiet; then
             git commit -m "Import prebuilts/samsung/b0sxxx from mate9/UN1CA_SM7125"
