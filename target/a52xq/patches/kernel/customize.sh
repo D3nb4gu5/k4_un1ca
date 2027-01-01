@@ -6,9 +6,9 @@ LOG "- Extracting boot.img"
 EVAL "mkdir -p \"$TMP_DIR\""
 EVAL "cp -a \"$WORK_DIR/kernel/boot.img\" \"$TMP_DIR/boot.img\""
 
-MKBOOTING_ARGS="$(unpack_booting --boot_img "$TMP_DIR/boot.img" --out "$TMP_DIR/out")"
+MKBOOTIMG_ARGS="$(unpack_booting --boot_img "$TMP_DIR/boot.img" --out "$TMP_DIR/out")"
 
-[ ! -f "$TMP_DIR/out/kernel" ] && ABORT "Failed to extract boot.img\n\n$MKBOOTING_ARGS"
+[ ! -f "$TMP_DIR/out/kernel" ] && ABORT "Failed to extract boot.img\n\n$MKBOOTIMG_ARGS"
 
 PATCHED=false
 API_SUB="api"
@@ -38,7 +38,7 @@ fi
 
 LOG "- Repacking boot.img"
 
-EVAL "mkbooting $MKBOOTING_ARGS -o \"$TMP_DIR/new-boot.img\""
+EVAL "mkbooting $MKBOOTIMG_ARGS -o \"$TMP_DIR/new-boot.img\""
 echo -n "SEANDROIDENFORCE" >> "$TMP_DIR/new-boot.img"
 EVAL "mv -f \"$TMP_DIR/new-boot.img\" \"$WORK_DIR/kernel/boot.img\""
 
