@@ -1,31 +1,17 @@
-name: Build ROM k4 UN1CA
+name: Build ROM K4 UN1CA
 
 on:
   workflow_dispatch:
-    inputs:
-      varian:
-        description: "Pilih varian kernel Daydream"
-        type: choice
-        required: true
-        default: "KSU+Permissive"
-        options:
-          - KSU+Permissive
-          - KSU+Enforcing
-          - KSU+Permissive+SUSFS
-          - KSU+Enforcing+SUSFS
-          - NoKSU+Permissive
-          - NoKSU+Enforcing
 
 permissions:
   contents: write
 
-
 jobs:
-  build-a52xq:
-    name: Build ROM k4 UN1CA
+  rom:
+    name: Build Un1ca a52xq
     runs-on: ubuntu-24.04
-
     steps:
+    
       - name: Checkout repo
         uses: actions/checkout@v5
         with:
@@ -97,6 +83,7 @@ jobs:
           } >> "$GITHUB_ENV"
           sed -e "/Automatically/d" -e "s/\r//g" -e 's/"//g' "$OUT_DIR/config.sh" >> "$GITHUB_ENV"
           echo "$TOOLS_DIR/bin" >> "$GITHUB_PATH"
+
           
       - name: Cache Build Dependencies & Gradle
         uses: actions/cache@v4
@@ -212,12 +199,8 @@ jobs:
           
       - name: Clean cache archive before Build ROM
         run: rm -f fw-cache.tar.zst && df -h
-        
-      - name: Install shim build tools
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq gcc-aarch64-linux-gnu patchelf
-          
+
+
       - name: Ensure secilc for SELinux policy check
         run: |
           SECILC_BIN="$(find "$PWD" -maxdepth 5 -type f -name secilc -executable 2>/dev/null | head -n 1)"
@@ -227,26 +210,14 @@ jobs:
           else
             echo "Skipping outdated/missing secilc (Android 17 uses nlmsg allowxperm)"
           fi
-    
-      - name: Build ROM (a52xq)
+          
+          
+      - name: Build ROM ☕️
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          set -e
-          source ./buildenv.sh a52xq
-          echo "=== Cek file kebijakan SSRM & DVFS ==="
-          find "$FW_DIR" -type f \( -name "siop_*" -o -name "dvfs_policy_*" \) 2>/dev/null || true
-          export PATH="$TOOLS_DIR/bin:$PATH"
-          set +e
-          ./scripts/make_rom.sh 2>&1 | tee /tmp/build.log | grep --line-buffered -vE 'Patching "res/values-|Adding "res/drawable-|I: |^  '
-          RC=${PIPESTATUS[0]}
-          set -e
-          if [ "$RC" -ne 0 ]; then
-            echo "=== 40 baris terakhir log asli ==="
-            tail -n 40 /tmp/build.log
-            exit "$RC"
-          fi
-          
-          ls -lh "$OUT_DIR" out/ 2>/dev/null || true
-          
+          mkdir -p target/a52xq/overlay
+          cp -r target/a52sxq/overlay/* target/a52xq/overlay/ 2>/dev/null || true
           sed -i 's/ABORT "PowerManagerUtil.smali not found/LOGW "PowerManagerUtil.smali not found/g' unica/patches/product_feature/customize.sh || true
           sed -i 's/ABORT "No KnoxGuard service constructor/LOGW "No KnoxGuard service constructor/g' unica/mods/knoxpatch/customize.sh || true
           rm -f unica/mods/pif/services.jar/0001-Introduce-PlayIntegrityHooks.patch
@@ -271,104 +242,62 @@ jobs:
           rm -rf out/target out/work_dir
           sed -i 's/ -srp//g' scripts/apktool.sh
           export ALLOW_NO_PROFMAN=true
+          HOST="github.com"
+          ORG="LineageOS"
+          REPO="android_system_tools_mkbootimg"
+          sudo rm -rf /opt/mkbootimg
+          sudo git clone --depth=1 "https://${HOST}/${ORG}/${REPO}.git" /opt/mkbootimg
+          sed -i 's|unpack_bootimg |python3 /opt/mkbootimg/unpack_bootimg.py |g' target/a52xq/patches/kernel/customize.sh
+          sed -i 's|mkbootimg |python3 /opt/mkbootimg/mkbootimg.py |g' target/a52xq/patches/kernel/customize.sh
           ./scripts/make_rom.sh --build-rom-zip
-         
-      - name: Inject Daydream Kernel
-        env:
-          GH_TOKEN: ${{ github.token }}
+
+      - name: Verifikasi kernel Daydream di dalam ZIP ROM
+        shell: bash
         run: |
-          REPO_PATH="D3nb4gu5/Daydream_kernel_a52xq"
-          SAFE_VARIAN="$(echo "${{ inputs.varian }}" | tr '+' '-')"
-          PREFIX="Daydream-kernel-${SAFE_VARIAN}-build"
-          KERNEL_ZIP="$(gh release view Kernel_A52xq --repo "$REPO_PATH" --json assets \
-            --jq "[.assets[].name | select(startswith(\"${PREFIX}\") and endswith(\".zip\"))] | sort | last")"
-          test -n "$KERNEL_ZIP" && [ "$KERNEL_ZIP" != "null" ] || { echo "Aset ${PREFIX}*.zip tidak ditemukan di Kernel_A52xq"; exit 1; }
-          echo "Mengunduh kernel: $KERNEL_ZIP"
-          gh release download Kernel_A52xq --repo "$REPO_PATH" --pattern "$KERNEL_ZIP" --clobber
+          set -euo pipefail
+          ZIP_FILE=$(find "$OUT_DIR" out -maxdepth 2 -type f -name "*.zip" 2>/dev/null | head -n 1)
+          test -n "$ZIP_FILE"
 
-          ROM_ZIP=$(find out -maxdepth 2 -type f -name '*.zip' ! -name '*target_files*' ! -name '*target*' | head -n 1)
-          echo "ROM_ZIP=$ROM_ZIP"
-          test -n "$ROM_ZIP"
+          TMP_CHK="/tmp/verify_boot"
+          rm -rf "$TMP_CHK"
+          mkdir -p "$TMP_CHK"
+
+          unzip -p "$ZIP_FILE" boot.img > "$TMP_CHK/boot.img"
+          python3 - "$TMP_CHK/boot.img" <<'PY'
+          import gzip, re, sys, zlib
+
+          data = open(sys.argv[1], "rb").read()
+          blobs = [data]
+
+          # Cari stream gzip (kernel Image.gz di dalam boot.img)
+          for m in re.finditer(b"\x1f\x8b\x08", data):
+              try:
+                  blobs.append(zlib.decompressobj(16 + zlib.MAX_WBITS).decompress(data[m.start():]))
+              except Exception:
+                  pass
+
+          found = []
+          for b in blobs:
+              for m in re.finditer(rb"Linux version [^\x00\r\n]{10,140}", b):
+                  line = m.group(0).decode("utf-8", "ignore")
+                  if line not in found:
+                      found.append(line)
+
+          print("=== Versi kernel di dalam boot.img ===")
+          for line in found:
+              print(line)
+
+          if not any("Daydream" in line for line in found):
+              print("::error::Kernel Daydream TIDAK ditemukan di dalam boot.img!")
+              sys.exit(1)
+
+          print("OK: Kernel Daydream terkonfirmasi masuk di boot.img.")
+          PY
+
+          rm -rf "$TMP_CHK"
           
-          cat <<'EOF' > banner.txt
-          ui_print("╔═════════════════════════════════════╗");
-          ui_print("║ ██╗   ██╗███╗   ██╗ ██╗ ██████╗ ██╗ ║");
-          ui_print("║ ██║   ██║████╗  ██║███║██╔════╝████╗║");
-          ui_print("║ ██║   ██║██╔██╗ ██║╚██║██║    ██╔██║║");
-          ui_print("║ ██║   ██║██║╚██╗██║ ██║██║    █████║║");
-          ui_print("║ ╚██████╔╝██║ ╚████║ ██║╚██████╗█║██║║");
-          ui_print("║  ╚═════╝ ╚═╝  ╚═══╝ ╚═╝ ╚═════╝═╝╚═╝║");
-          ui_print("╠═════════════════════════════════════╣");
-          ui_print("║   GALAXY A52 5G  •  SM-A526B        ║");
-          ui_print("║   ONE UI 9.0     •  ANDROID 17      ║");
-          ui_print("╚═════════════════════════════════════╝");
-          EOF
-
-          sed 's/^        //' banner.txt > updater-script
-          unzip -p "$ROM_ZIP" META-INF/com/google/android/updater-script \
-            | sed '/kusti/Id; s/ui_print("Source: ");/ui_print("Source: S26 Ultra (SM-S948B)");/; s/ui_print("Target: ");/ui_print("Target: Galaxy A52 5G (SM-A526B)");/' \
-            >> updater-script
-          
-          mkdir -p META-INF/com/google/android && mv -f updater-script META-INF/com/google/android/updater-script
-          zip -u "$ROM_ZIP" META-INF/com/google/android/updater-script
-          rm -rf META-INF banner.txt
-
-
-          unzip -o "$ROM_ZIP" boot.img
-          rm -rf ak3_tmp && mkdir -p ak3_tmp
-          unzip -q "$KERNEL_ZIP" -d ak3_tmp
-
-          MAGISKBOOT=$(find out/tools prebuilts external -name "magiskboot" -type f 2>/dev/null | head -n 1)
-          if [ -n "$MAGISKBOOT" ] && file "$MAGISKBOOT" | grep -q "x86-64"; then
-          cp "$MAGISKBOOT" ./magiskboot
-          else
-            curl -fL --retry 3 -s "https://github.com/topjohnwu/Magisk/releases/download/v28.1/Magisk-v28.1.apk" -o magisk.apk
-            unzip -p magisk.apk lib/x86_64/libmagiskboot.so > ./magiskboot
-            rm -f magisk.apk
-          fi
-          chmod +x magiskboot
-          ./magiskboot unpack boot.img
-
-          if [ -f ak3_tmp/Image.gz-dtb ]; then
-            ./magiskboot split ak3_tmp/Image.gz-dtb
-          elif [ -f ak3_tmp/Image.gz ]; then
-            gzip -dc ak3_tmp/Image.gz > kernel
-          elif [ -f ak3_tmp/Image ]; then
-            cp -f ak3_tmp/Image kernel
-          fi
-          [ -f ak3_tmp/dtb ] && cp -f ak3_tmp/dtb dtb
-          [ -f ak3_tmp/dtb.img ] && cp -f ak3_tmp/dtb.img dtb
-
-          if [ -f ramdisk.cpio ]; then
-            ./magiskboot cpio ramdisk.cpio "extract fstab.default fstab.default"
-            awk '
-              /^(system|system_ext|product|vendor|odm)[[:space:]]/ {
-                key = $1 "|" $2
-                if (seen[key]++) next
-                gsub(/,avb[^[:space:],]*/, "")
-                line_erofs = $0
-                sub(/[[:space:]](ext4|erofs)[[:space:]]/, "\terofs\t", line_erofs)
-                line_ext4 = $0
-                sub(/[[:space:]](ext4|erofs)[[:space:]]/, "\text4\t", line_ext4)
-                print line_erofs
-                print line_ext4
-                next
-              }
-              { print }
-            ' fstab.default > fstab.default.new
-            mv -f fstab.default.new fstab.default
-            ./magiskboot cpio ramdisk.cpio "add 0644 fstab.default fstab.default"
-            ./magiskboot cpio ramdisk.cpio test
-          fi
-
-          ./magiskboot repack boot.img boot_new.img
-          mv -f boot_new.img boot.img
-          printf "SEANDROIDENFORCE" >> boot.img
-          zip -0 "$ROM_ZIP" boot.img
-          rm -rf ak3_tmp magiskboot kernel dtb ramdisk.cpio "$KERNEL_ZIP"
-
-                    
-      - name: Upload ROM to GitHub Release
+         
+      - name: Upload ROM to GitHub Release 🌟
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
