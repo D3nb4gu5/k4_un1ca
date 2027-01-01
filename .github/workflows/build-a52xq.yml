@@ -212,7 +212,7 @@ jobs:
           fi
           
           
-      - name: Build ROM
+      - name: Build ROM ☕️
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -297,7 +297,7 @@ jobs:
           rm -rf "$TMP_CHK"
           
          
-      - name: Upload ROM to GitHub Release
+      - name: Upload ROM to GitHub Release 🌟
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
