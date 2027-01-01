@@ -523,7 +523,7 @@ if ! grep -q "\"version\": \"4\." "$WORK_DIR/vendor/etc/midas/midas_config.json"
 fi
 
 # Upgrade Single Take models (pre-API 35)
-if [ "$TARGET_PLATFORM_SDK_VERSION" -lt "35" ]; then
+if [ "$TARGET_PLATFORM_SDK_VERSION" -lt "0" ]; then
     if [ ! -d "$WORK_DIR/vendor/etc/singletake/ClarityScorer" ]; then
         PATCHED=true
         if [ -d "$WORK_DIR/vendor/etc/singletake/aifilter" ]; then
@@ -563,7 +563,7 @@ fi
 # exist as a TFLite model, or the service crashes on unbind (see above).
 SINGLETAKE_APK="$WORK_DIR/system/system/priv-app/SingleTakeService/SingleTakeService.apk"
 CLARITY_PATH="/vendor/etc/singletake/ClarityScorer/ClarityScorer.tflite"
-if [ -f "$SINGLETAKE_APK" ] && \
+if false && [ -f "$SINGLETAKE_APK" ] && \
         unzip -p "$SINGLETAKE_APK" "lib/arm64-v8a/*.so" 2> /dev/null | grep -a -q -F "$CLARITY_PATH"; then
     if [ ! -s "$WORK_DIR$CLARITY_PATH" ] || \
             [[ "$(dd if="$WORK_DIR$CLARITY_PATH" bs=1 skip=4 count=4 2> /dev/null)" != "TFL3" ]]; then
