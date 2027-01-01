@@ -241,7 +241,7 @@ import glob, re, sys
 root = sys.argv[1]
 pwu = glob.glob(root + '*/smali*/com/android/server/power/PowerManagerUtil*'); sys.exit(0) if not pwu else None; pwu = pwu[0]
 
-s = open(pmu).read()
+s = open(pwu).read()
 s, n = re.subn(r"(\n(\s+)sput-boolean (v\d+), Lcom/android/server/power/PowerManagerUtil;->SEC_FEATURE_USE_LIGHTS_HAL_EXTENSION:Z)",
                r"\n\2const/4 \3, 0x1\n\1", s)
 assert n == 1, "SEC_FEATURE_USE_LIGHTS_HAL_EXTENSION"
