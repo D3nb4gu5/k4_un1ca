@@ -1,4 +1,4 @@
-name: Import Prebuilt b0sxxx
+name: Import All Prebuilts
 
 on:
   workflow_dispatch:
@@ -13,14 +13,13 @@ jobs:
       - name: Checkout current repo
         uses: actions/checkout@v4
 
-      - name: Pull prebuilts/samsung/b0sxxx
+      - name: Pull entire prebuilts folder
         run: |
           HOST="github.com"
           git clone --depth=1 --filter=blob:none --sparse --branch sm7225 "https://x-access-token:${{ secrets.MY_TOKEN }}@${HOST}/d3nb4gu5-ports/UN1CA_SM7225.git" /tmp/source_repo
-          git -C /tmp/source_repo sparse-checkout set prebuilts/samsung/b0sxxx
-          mkdir -p prebuilts/samsung
-          rm -rf prebuilts/samsung/b0sxxx
-          cp -r /tmp/source_repo/prebuilts/samsung/b0sxxx prebuilts/samsung/
+          git -C /tmp/source_repo sparse-checkout set prebuilts
+          rm -rf prebuilts
+          cp -r /tmp/source_repo/prebuilts ./
           rm -rf /tmp/source_repo
 
       - name: Commit and push to repository
@@ -28,10 +27,10 @@ jobs:
           HOST="github.com"
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.${HOST}"
-          git add prebuilts/samsung/b0sxxx
+          git add prebuilts
           if ! git diff --staged --quiet; then
-            git commit -m "Import prebuilts/samsung/b0sxxx from mate9/UN1CA_SM7125"
+            git commit -m "Import entire prebuilts folder from UN1CA_SM7225"
             git push
           else
-            echo "Folder sudah ada dan identik, tidak ada perubahan."
+            echo "Seluruh isi folder prebuilts sudah ada dan identik."
           fi
