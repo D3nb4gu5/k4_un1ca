@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   rom:
-    name: Build Un1ca A52xq sm7225
+    name: Build Un1ca A52xq
     runs-on: ubuntu-24.04
     steps:
     
