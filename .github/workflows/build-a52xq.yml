@@ -200,21 +200,6 @@ jobs:
       - name: Clean cache archive before Build ROM
         run: rm -f fw-cache.tar.zst && df -h
 
-      
-      - name: Install shim build tools
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq gcc-aarch64-linux-gnu patch mkbootimg
-          if ! command -v unpack_bootimg &> /dev/null; then
-            gh repo clone LineageOS/android_system_tools_mkbootimg /tmp/mkbootimg -- --depth=1
-            sudo cp /tmp/mkbootimg/unpack_bootimg.py /usr/local/bin/unpack_bootimg
-            sudo cp /tmp/mkbootimg/mkbootimg.py /usr/local/bin/mkbootimg
-            sudo chmod +x /usr/local/bin/unpack_bootimg /usr/local/bin/mkbootimg
-            rm -rf /tmp/mkbootimg
-          fi
-
 
       - name: Ensure secilc for SELinux policy check
         run: |
@@ -225,7 +210,8 @@ jobs:
           else
             echo "Skipping outdated/missing secilc (Android 17 uses nlmsg allowxperm)"
           fi
-    
+          
+          
       - name: Build ROM
         env:
           GH_TOKEN: ${{ github.token }}
@@ -233,7 +219,7 @@ jobs:
           mkdir -p target/a52xq/overlay
           cp -r target/a52sxq/overlay/* target/a52xq/overlay/ 2>/dev/null || true
           sed -i 's/ABORT "PowerManagerUtil.smali not found/LOGW "PowerManagerUtil.smali not found/g' unica/patches/product_feature/customize.sh || true
-          ssed -i 's/ABORT "No KnoxGuard service constructor/LOGW "No KnoxGuard service constructor/g' unica/mods/knoxpatch/customize.sh || true
+          sed -i 's/ABORT "No KnoxGuard service constructor/LOGW "No KnoxGuard service constructor/g' unica/mods/knoxpatch/customize.sh || true
           rm -f unica/mods/pif/services.jar/0001-Introduce-PlayIntegrityHooks.patch
          
           # Ubah ABORT menjadi peringatan kuning (LOGW) pada mods opsional
@@ -256,8 +242,15 @@ jobs:
           rm -rf out/target out/work_dir
           sed -i 's/ -srp//g' scripts/apktool.sh
           export ALLOW_NO_PROFMAN=true
+          
+          mkdir -p out/tools/bin
+          gh repo clone LineageOS/android_system_tools_mkbootimg /tmp/mkbootimg -- --depth=1
+          cp /tmp/mkbootimg/unpack_bootimg.py out/tools/bin/unpack_bootimg
+          cp /tmp/mkbootimg/mkbootimg.py out/tools/bin/mkbootimg
+          chmod +x out/tools/bin/unpack_bootimg out/tools/bin/mkbootimg
+          sudo cp out/tools/bin/unpack_bootimg out/tools/bin/mkbootimg /usr/bin/
+          rm -rf /tmp/mkbootimg
           ./scripts/make_rom.sh --build-rom-zip
-         
          
       - name: Upload ROM to GitHub Release
         env:
