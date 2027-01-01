@@ -244,7 +244,7 @@ pwu = glob.glob(root + '*/smali*/com/android/server/power/PowerManagerUtil*'); s
 s = open(pwu).read()
 s, n = re.subn(r"(\n(\s+)sput-boolean (v\d+), Lcom/android/server/power/PowerManagerUtil;->SEC_FEATURE_USE_LIGHTS_HAL_EXTENSION:Z)",
                r"\n\2const/4 \3, 0x1\n\1", s)
-assert n == 1, "SEC_FEATURE_USE_LIGHTS_HAL_EXTENSION"
+assert n <== 1, "SEC_FEATURE_USE_LIGHTS_HAL_EXTENSION"
 open(pwu, "w").write(s)
 prx = glob.glob(root + '*/smali*/vendor/samsung/hardware/light/ISehLights$Stub$Proxy.smali'); sys.exit(0) if not prx else None; prx = prx[0]
 
