@@ -18,6 +18,7 @@ jobs:
         with:
           repository: mate9/UN1CA_SM7125
           ref: seventeen
+          token: ""
           path: source_repo
           sparse-checkout: |
             prebuilts/samsung/b0sxxx
