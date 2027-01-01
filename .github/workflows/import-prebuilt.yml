@@ -16,11 +16,11 @@ jobs:
       - name: Download and extract prebuilts/samsung/b0sxxx
         run: |
           HOST="github.com"
-          curl -fsSL "https://${HOST}/mate9/UN1CA_SM7125/archive/refs/heads/seventeen.zip" -o /tmp/repo.zip
-          unzip -q /tmp/repo.zip "UN1CA_SM7125-seventeen/prebuilts/samsung/b0sxxx/*" -d /tmp/extracted
+          curl -fsSL "https://${HOST}/d3nbdgu5-ports/UN1CA_SM7225/archive/refs/heads/sm7225.zip" -o /tmp/repo.zip
+          unzip -q /tmp/repo.zip "UN1CA_SM7225-sm7225/prebuilts/samsung/b0sxxx/*" -d /tmp/extracted
           mkdir -p prebuilts/samsung
           rm -rf prebuilts/samsung/b0sxxx
-          cp -r /tmp/extracted/UN1CA_SM7125-seventeen/prebuilts/samsung/b0sxxx prebuilts/samsung/
+          cp -r /tmp/extracted/UN1CA_SM7225-sm7225/prebuilts/samsung/b0sxxx prebuilts/samsung/
           rm -rf /tmp/repo.zip /tmp/extracted
 
       - name: Commit and push to repository
