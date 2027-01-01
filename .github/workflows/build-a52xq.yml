@@ -242,14 +242,14 @@ jobs:
           rm -rf out/target out/work_dir
           sed -i 's/ -srp//g' scripts/apktool.sh
           export ALLOW_NO_PROFMAN=true
-          
-          printf '#!/bin/sh\nexec python3 /opt/mkbootimg/unpack_bootimg.py "$@"\n' | sudo tee /usr/local/bin/unpack_bootimg > /dev/null
-          printf '#!/bin/sh\nexec python3 /opt/mkbootimg/mkbootimg.py "$@"\n' | sudo tee /usr/local/bin/mkbootimg > /dev/null
-          sudo chmod +x /usr/local/bin/unpack_bootimg /usr/local/bin/mkbootimg
-          mkdir -p out/tools/bin
-          cp /usr/local/bin/unpack_bootimg /usr/local/bin/mkbootimg out/tools/bin/
+          HOST="github.com"
+          ORG="LineageOS"
+          REPO="android_system_tools_mkbootimg"
+          sudo rm -rf /opt/mkbootimg
+          sudo git clone --depth=1 "https://${HOST}/${ORG}/${REPO}.git" /opt/mkbootimg
+          sed -i 's|unpack_bootimg |python3 /opt/mkbootimg/unpack_bootimg.py |g' target/a52xq/patches/kernel/customize.sh
+          sed -i 's|mkbootimg |python3 /opt/mkbootimg/mkbootimg.py |g' target/a52xq/patches/kernel/customize.sh
           ./scripts/make_rom.sh --build-rom-zip
-
 
       - name: Verifikasi kernel Daydream di dalam ZIP ROM
         shell: bash
