@@ -13,28 +13,21 @@ jobs:
       - name: Checkout current repo
         uses: actions/checkout@v4
 
-      - name: Pull prebuilts/samsung/b0sxxx
-        uses: actions/checkout@v4
-        with:
-          repository: mate9/UN1CA_SM7125
-          ref: seventeen
-          token: ""
-          path: source_repo
-          sparse-checkout: |
-            prebuilts/samsung/b0sxxx
-          sparse-checkout-cone-mode: false
-
-      - name: Copy and clean up
+      - name: Download and extract prebuilts/samsung/b0sxxx
         run: |
+          HOST="github.com"
+          curl -fsSL "https://${HOST}/mate9/UN1CA_SM7125/archive/refs/heads/seventeen.zip" -o /tmp/repo.zip
+          unzip -q /tmp/repo.zip "UN1CA_SM7125-seventeen/prebuilts/samsung/b0sxxx/*" -d /tmp/extracted
           mkdir -p prebuilts/samsung
           rm -rf prebuilts/samsung/b0sxxx
-          cp -r source_repo/prebuilts/samsung/b0sxxx prebuilts/samsung/
-          rm -rf source_repo
+          cp -r /tmp/extracted/UN1CA_SM7125-seventeen/prebuilts/samsung/b0sxxx prebuilts/samsung/
+          rm -rf /tmp/repo.zip /tmp/extracted
 
       - name: Commit and push to repository
         run: |
+          HOST="github.com"
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@https://github.com"
+          git config user.email "github-actions[bot]@users.noreply.${HOST}"
           git add prebuilts/samsung/b0sxxx
           if ! git diff --staged --quiet; then
             git commit -m "Import prebuilts/samsung/b0sxxx from mate9/UN1CA_SM7125"
