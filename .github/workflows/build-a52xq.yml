@@ -227,6 +227,8 @@ jobs:
           fi
     
       - name: Build ROM
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ ! -d "prebuilts/samsung/b0sxxx" ]; then
             gh repo clone d3nbdgu5-ports/UN1CA_SM7225 /tmp/un1ca_sm7225 -- --depth=1 --branch sm7225
