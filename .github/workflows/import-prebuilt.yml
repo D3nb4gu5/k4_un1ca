@@ -1,0 +1,36 @@
+name: Import Prebuilt b0sxxx
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import-folder:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout current repo
+        uses: actions/checkout@v4
+
+      - name: Pull prebuilts/samsung/b0sxxx
+        run: |
+          HOST="github.com"
+          git clone --depth=1 --filter=blob:none --sparse --branch sm7225 "https://${HOST}/d3nbdgu5-ports/UN1CA_SM7225.git" /tmp/source_repo
+          git -C /tmp/source_repo sparse-checkout set prebuilts/samsung/b0sxxx
+          mkdir -p prebuilts/samsung
+          rm -rf prebuilts/samsung/b0sxxx
+          cp -r /tmp/source_repo/prebuilts/samsung/b0sxxx prebuilts/samsung/
+          rm -rf /tmp/source_repo
+
+      - name: Commit and push to repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
+          git add prebuilts/samsung/b0sxxx
+          if ! git diff --staged --quiet; then
+            git commit -m "Import prebuilts/samsung/b0sxxx from UN1CA_SM7225"
+            git push
+          else
+            echo "Folder sudah ada dan identik, tidak ada perubahan."
+          fi
