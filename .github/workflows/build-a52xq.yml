@@ -230,17 +230,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ ! -d "prebuilts/samsung/b0sxxx" ]; then
-            gh repo clone d3nbdgu5-ports/UN1CA_SM7225 /tmp/un1ca_sm7225 -- --depth=1 --branch sm7225
-            mkdir -p prebuilts/samsung
-            cp -r /tmp/un1ca_sm7225/prebuilts/samsung/b0sxxx prebuilts/samsung/
-            rm -rf /tmp/un1ca_sm7225
-          fi
-            mkdir -p target/a52xq/overlay
-            cp -r target/a52sxq/overlay/* target/a52xq/overlay/ 2>/dev/null || true
-            sed -i 's/ABORT "PowerManagerUtil.smali not found/LOGW "PowerManagerUtil.smali not found/g' unica/patches/product_feature/customize.sh || true
-            sed -i 's/ABORT "No KnoxGuard service constructor/LOGW "No KnoxGuard service constructor/g' unica/mods/knoxpatch/customize.sh || true
-            rm -f unica/mods/pif/services.jar/0001-Introduce-PlayIntegrityHooks.patch
+
+          mkdir -p target/a52xq/overlay
+          cp -r target/a52sxq/overlay/* target/a52xq/overlay/ 2>/dev/null || true
+          sed -i 's/ABORT "PowerManagerUtil.smali not found/LOGW "PowerManagerUtil.smali not found/g' unica/patches/product_feature/customize.sh || true
+          ssed -i 's/ABORT "No KnoxGuard service constructor/LOGW "No KnoxGuard service constructor/g' unica/mods/knoxpatch/customize.sh || true
+          rm -f unica/mods/pif/services.jar/0001-Introduce-PlayIntegrityHooks.patch
          
           # Ubah ABORT menjadi peringatan kuning (LOGW) pada mods opsional
           for MOD in preload bootanim bootsound callsounds monotype device_image miracle outdoor pinconfirm multiuser gamesprops tweaks settings daagent debug pif keybox hma; do
