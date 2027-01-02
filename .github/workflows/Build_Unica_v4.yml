@@ -293,12 +293,17 @@ jobs:
 
           print("OK: Kernel Daydream terkonfirmasi masuk di boot.img.")
           PY
-          
           python3 /opt/mkbootimg/unpack_bootimg.py --boot_img "$TMP_CHK/boot.img" --out "$TMP_CHK/unpacked" >/dev/null
-          gzip -dc "$TMP_CHK/unpacked/ramdisk" | cpio -i --to-stdout fstab.default | grep -E "^(system|product|vendor|odm)[[:space:]]"
-          if gzip -dc "$TMP_CHK/unpacked/ramdisk" | cpio -i --to-stdout fstab.default | grep -qE "^(system|product|vendor|odm)[[:space:]]+[^[:space:]]+[[:space:]]+ext4"; then
+          echo "=== Isi fstab.default di dalam boot.img ==="
+          gzip -dc "$TMP_CHK/unpacked/ramdisk" | cpio -i --to-stdout fstab.default 2>/dev/null | grep -E "^(system|product|vendor|odm)[[:space:]]"
+          if gzip -dc "$TMP_CHK/unpacked/ramdisk" | cpio -i --to-stdout fstab.default 2>/dev/null | grep -qE "^(system|product|vendor|odm)[[:space:]]+[^[:space:]]+[[:space:]]+ext4"; then
             echo "::error::fstab.default di dalam boot.img masih ext4!"
-            sys.exit(1)
+            exit 1
+          fi
+          echo "OK: fstab.default sudah erofs."
+
+          rm -rf "$TMP_CHK"
+
           fi
 
 
