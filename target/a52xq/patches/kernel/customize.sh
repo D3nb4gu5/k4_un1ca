@@ -26,7 +26,6 @@ hits = [
 hits.sort(key=lambda a: a.get("updated_at") or a.get("created_at") or "", reverse=True)
 if hits:
     print(hits[0]["name"] + "|" + hits[0]["browser_download_url"])
-
 ')"
 TARGET_ASSET="${RESOLVED%%|*}"
 KERNEL_ZIP="${RESOLVED#*|}"
@@ -47,6 +46,16 @@ if ! $PATCHED; then
     EVAL "rm -rf \"$TMP_DIR\""
     unset MKBOOTIMG_ARGS PATCHED API_SUB API_DOM TARGET_ASSET KERNEL_ZIP
     return 0
+fi
+
+if [ -f "$TMP_DIR/out/ramdisk" ]; then
+    LOG "- Patching ramdisk fstab.default for EROFS"
+    EVAL "mkdir -p \"$TMP_DIR/ramdisk\""
+    gzip -dc "$TMP_DIR/out/ramdisk" | (cd "$TMP_DIR/ramdisk" && cpio -idm --quiet)
+    if [ -f "$TMP_DIR/ramdisk/fstab.default" ]; then
+        sed -i -E '/^(system|product|vendor|odm)[[:space:]]/s/ext4/erofs/' "$TMP_DIR/ramdisk/fstab.default"
+        (cd "$TMP_DIR/ramdisk" && find . | cpio -o -H newc --quiet) | gzip -9 > "$TMP_DIR/out/ramdisk"
+    fi
 fi
 
 LOG "- Repacking boot.img"
