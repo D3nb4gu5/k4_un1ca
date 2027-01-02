@@ -257,6 +257,7 @@ jobs:
           UP_REPO="k4_un1ca"
           sudo rm -rf /tmp/kusti_upstream
           git clone --depth=1 -b seventeen-s26u "https://${HOST}/${UP_ORG}/${UP_REPO}.git" /tmp/kusti_upstream
+          cp -af /tmp/kusti_upstream/scripts/utils/* scripts/utils/
           for p in apex_dm_relabel apexd_dm_runtime cgroups compat_sepolicy_mapping kernel_6x_mode kernel_bone_machine kernel_feature_check knox_kernel_compat ksu_manager_fit ksu_metamodule ksud_update no_native_zygote seccomp sepolicy_tighten susfs_defaults tethering tethering_trains twrp_compat ueventd zygote_next_firstspawn zygote_next_fix zygote_next_kernel54; do
             if [ -d "/tmp/kusti_upstream/target/a52sxq/patches/$p" ]; then
               rm -rf "target/a52xq/patches/$p"
@@ -265,7 +266,6 @@ jobs:
             fi
           done
           rm -rf /tmp/kusti_upstream
-
           ./scripts/make_rom.sh --build-rom-zip
 
       - name: Verifikasi kernel Daydream di dalam ZIP ROM
