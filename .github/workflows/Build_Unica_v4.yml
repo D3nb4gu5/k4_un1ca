@@ -257,7 +257,8 @@ jobs:
           UP_REPO="k4_un1ca"
           sudo rm -rf /tmp/kusti_upstream
           git clone --depth=1 -b seventeen-s26u "https://${HOST}/${UP_ORG}/${UP_REPO}.git" /tmp/kusti_upstream
-          cp -af /tmp/kusti_upstream/scripts/utils/* scripts/utils/
+          for u in /tmp/kusti_upstream/scripts/utils/*.sh; do [ ! -f "scripts/utils/$(basename "$u")" ] && cp -af "$u" scripts/utils/; done
+          grep -q "SEPOLICY_ADD_TO_ATTRIBUTE" scripts/utils/*.sh || sed -n '/^SEPOLICY_ADD_TO_ATTRIBUTE()/,/^}/p' /tmp/kusti_upstream/scripts/utils/*.sh >> scripts/utils/build_utils.sh
           for d in /tmp/kusti_upstream/prebuilts/*; do [ "$(basename "$d")" != "kernel" ] && cp -af "$d" prebuilts/; done
           [ -d "prebuilts/samsung/a52sxq" ] && cp -af prebuilts/samsung/a52sxq prebuilts/samsung/a52xq
           for p in apex_dm_relabel apexd_dm_runtime cgroups compat_sepolicy_mapping kernel_feature_check no_native_zygote sepolicy_tighten tethering twrp_compat ueventd zygote_next_firstspawn zygote_next_fix zygote_next_kernel54; do
