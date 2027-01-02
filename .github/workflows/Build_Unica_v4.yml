@@ -303,11 +303,6 @@ jobs:
           echo "OK: fstab.default sudah erofs."
 
           rm -rf "$TMP_CHK"
-
-          fi
-
-
-          rm -rf "$TMP_CHK"
           
          
       - name: Upload ROM to GitHub Release 🌟
