@@ -64,6 +64,7 @@ EVAL "mkbootimg $MKBOOTIMG_ARGS -o \"$TMP_DIR/new-boot.img\""
 echo -n "SEANDROIDENFORCE" >> "$TMP_DIR/new-boot.img"
 EVAL "python3 /opt/avb/avbtool.py add_hash_footer --image \"$TMP_DIR/new-boot.img\" --partition_name boot --partition_size 100663296"
 EVAL "mv -f \"$TMP_DIR/new-boot.img\" \"$WORK_DIR/kernel/boot.img\""
+[ -f "$WORK_DIR/kernel/dtbo.img" ] && EVAL "python3 /opt/avb/avbtool.py add_hash_footer --image \"$WORK_DIR/kernel/dtbo.img\" --partition_name dtbo --partition_size 25165824"
 EVAL "rm -rf \"$TMP_DIR\""
 
 unset MKBOOTIMG_ARGS PATCHED API_SUB API_DOM TARGET_ASSET KERNEL_ZIP
