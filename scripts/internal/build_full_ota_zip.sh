@@ -130,6 +130,9 @@ GENERATE_UPDATER_SCRIPT()
 
         PRINT_HEADER "$BUILD_INFO" || exit 1
 
+            echo "ui_print(\"Target: $(grep "^target_name" <<< "$BUILD_INFO" | cut -d "=" -f 2 -s) ($TARGET_CODENAME)\");"
+            echo "ui_print(\"Source: $(grep "^source_firmware" <<< "$BUILD_INFO" | cut -d "=" -f 2 -s)\");"
+
         if $TARGET_USE_DYNAMIC_PARTITIONS; then
             # https://android.googlesource.com/platform/build/+/refs/tags/android-15.0.0_r1/tools/releasetools/common.py#4007
             echo -e "\n# --- Start patching dynamic partitions ---\n"
