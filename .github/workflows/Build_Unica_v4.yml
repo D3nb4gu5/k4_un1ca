@@ -258,7 +258,7 @@ jobs:
           sudo rm -rf /tmp/kusti_upstream
           git clone --depth=1 -b seventeen-s26u "https://${HOST}/${UP_ORG}/${UP_REPO}.git" /tmp/kusti_upstream
           cp -af /tmp/kusti_upstream/scripts/utils/* scripts/utils/
-          for p in apex_dm_relabel apexd_dm_runtime cgroups compat_sepolicy_mapping kernel_feature_check no_native_zygote seccomp sepolicy_tighten tethering twrp_compat ueventd zygote_next_firstspawn zygote_next_fix zygote_next_kernel54; do
+          for p in apex_dm_relabel apexd_dm_runtime cgroups compat_sepolicy_mapping kernel_feature_check no_native_zygote sepolicy_tighten tethering twrp_compat ueventd zygote_next_firstspawn zygote_next_fix zygote_next_kernel54; do
 
           if [ -d "/tmp/kusti_upstream/target/a52sxq/patches/$p" ]; then
               rm -rf "target/a52xq/patches/$p"
