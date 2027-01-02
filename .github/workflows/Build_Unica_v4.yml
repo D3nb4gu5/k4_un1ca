@@ -305,11 +305,10 @@ jobs:
             exit 1
           fi
           echo "OK: fstab.default sudah erofs."
+          ls -lh "$TMP_CHK/boot.img"
+          python3 /opt/avb/avbtool.py info_image --image "$TMP_CHK/boot.img"
           rm -rf "$TMP_CHK"
-          python3 /opt/avb/avbtool.py info_image --image 
-          "$TMP_CHK/boot.img"
-          
-         
+                   
       - name: Upload ROM to GitHub Release 🌟
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
