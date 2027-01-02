@@ -277,7 +277,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE=$(find "$OUT_DIR" out -maxdepth 2 -type f -name "*.zip" 2>/dev/null | head -n 1)
+          ZIP_FILE=$(find out -type f -name "K4_UN1CA*.zip" 2>/dev/null | head -n 1)
           test -n "$ZIP_FILE"
 
           TMP_CHK="/tmp/verify_boot"
@@ -332,7 +332,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          ROM_ZIP=$(find out -maxdepth 2 -name "*.zip" ! -name "*target_files*" | head -n 1)
+          ROM_ZIP=$(find out -type f -name "K4_UN1CA*.zip" 2>/dev/null | head -n 1)
           test -f "$ROM_ZIP"
           BASENAME=$(basename "$ROM_ZIP")
           mkdir -p upload_parts
