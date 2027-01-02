@@ -246,7 +246,11 @@ jobs:
           ORG="LineageOS"
           REPO="android_system_tools_mkbootimg"
           sudo rm -rf /opt/mkbootimg
+          sudo rm -rf /opt/mkbootimg /opt/avb
           sudo git clone --depth=1 "https://${HOST}/${ORG}/${REPO}.git" /opt/mkbootimg
+          AVB_HOST="https://googlesource.com"
+          AVB_PATH="platform/external/avb"
+          sudo git clone --depth=1 "https://${AVB_HOST}/${AVB_PATH}" /opt/avb
           sed -i 's|unpack_bootimg |python3 /opt/mkbootimg/unpack_bootimg.py |g' target/a52xq/patches/kernel/customize.sh
           sed -i 's|mkbootimg |python3 /opt/mkbootimg/mkbootimg.py |g' target/a52xq/patches/kernel/customize.sh
           ./scripts/make_rom.sh --build-rom-zip
