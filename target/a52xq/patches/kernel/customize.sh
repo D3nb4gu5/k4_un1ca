@@ -67,3 +67,4 @@ EVAL "mv -f \"$TMP_DIR/new-boot.img\" \"$WORK_DIR/kernel/boot.img\""
 EVAL "rm -rf \"$TMP_DIR\""
 
 unset MKBOOTIMG_ARGS PATCHED API_SUB API_DOM TARGET_ASSET KERNEL_ZIP
+[ -f "$WORK_DIR/vendor/etc/fstab.default" ] && sed -i -E '/^(system|product|vendor|odm)[[:space:]]/s/ext4/erofs/' "$WORK_DIR/vendor/etc/fstab.default"
