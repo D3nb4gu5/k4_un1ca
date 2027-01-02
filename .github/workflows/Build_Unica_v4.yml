@@ -272,6 +272,8 @@ jobs:
           TETH_SH="target/a52xq/patches/tethering/customize.sh"
           [ -f "$TETH_SH" ] && sed -i 's/ABORT "tethering:/LOGW "tethering:/g' "$TETH_SH"
           rm -rf /tmp/kusti_upstream
+          
+          ./scripts/make_rom.sh --build-rom-zip
 
 
       - name: Verifikasi kernel Daydream di dalam ZIP ROM ✅
