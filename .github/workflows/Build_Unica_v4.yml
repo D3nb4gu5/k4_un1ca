@@ -268,6 +268,7 @@ jobs:
               find "target/a52xq/patches/$p" -type f -exec sed -i 's/a52sxq/a52xq/g' {} +
           fi
           done
+          [ -f "target/a52xq/patches/t
           rm -rf /tmp/kusti_upstream          
           ./scripts/make_rom.sh --build-rom-zip
 
