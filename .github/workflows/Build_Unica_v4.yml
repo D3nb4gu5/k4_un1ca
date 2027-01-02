@@ -318,7 +318,8 @@ jobs:
             exit 1
           fi
           echo "OK: fstab.default sudah erofs."
-          ls -lh "$TMP_CHK/boot.img"
+          unzip -p "$ZIP_FILE" dtbo.img > "$TMP_CHK/dtbo.img"
+          ls -lh "$TMP_CHK/boot.img" "$TMP_CHK/dtbo.img"
           python3 /opt/avb/avbtool.py info_image --image "$TMP_CHK/boot.img"
           rm -rf "$TMP_CHK"
                    
