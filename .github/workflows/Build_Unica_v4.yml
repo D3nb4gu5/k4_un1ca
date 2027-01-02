@@ -8,27 +8,27 @@ permissions:
 
 jobs:
   rom:
-    name: Build Un1ca a52xq
+    name: Build Un1ca a52xq 📱🤖
     runs-on: ubuntu-24.04
     steps:
     
-      - name: Checkout repo
+      - name: Checkout repo 🔧
         uses: actions/checkout@v5
         with:
           submodules: 'recursive'
 
-      - name: Free disk space
+      - name: Free disk space (1) 🧹
         run: |
           sudo rm -rf /usr/local/lib/android /opt/ghc
           sudo docker image prune --all --force
           sudo docker builder prune -a
 
-      - name: Free disk space (2)
+      - name: Free disk space (2) 🧹
         uses: jlumbroso/free-disk-space@main
         with:
           tool-cache: true
 
-      - name: Set up build environment
+      - name: Set up build environment ⚙️
         run: |
           sudo apt update
           DEBIAN_FRONTEND=noninteractive sudo apt install -yq \
@@ -41,7 +41,7 @@ jobs:
           echo -n "${{ secrets.PLATFORM_KEY_PK8 }}" | base64 --decode > security/un1ca_platform.pk8
           echo -n "${{ secrets.PLATFORM_KEY_PEM }}" | base64 --decode > security/un1ca_platform.x509.pem
 
-      - name: Set up JDK 21
+      - name: Set up JDK 21 🔧
         id: jdk_zulu
         continue-on-error: true
         uses: actions/setup-java@v5
@@ -49,7 +49,7 @@ jobs:
           distribution: zulu
           java-version: '21'
 
-      - name: Set up JDK 21 (fallback)
+      - name: Set up JDK 21 (fallback) 🔧
         if: steps.jdk_zulu.outcome != 'success'
         uses: actions/setup-java@v5
         with:
@@ -57,7 +57,7 @@ jobs:
           java-version: '21'
 
 
-      - name: Free Disk Space (~25 GB)
+      - name: Free Disk Space (~25 GB) 🧹
         run: |
           sudo rm -rf /usr/local/lib/android /opt/ghc
           sudo swapoff -a && sudo fallocate -l 16G /swapfile
@@ -67,7 +67,7 @@ jobs:
           free -h
           df -h
 
-      - name: Generate build config
+      - name: Generate build config ⚙️
         run: |
           source ./buildenv.sh a52xq
           {
@@ -85,7 +85,7 @@ jobs:
           echo "$TOOLS_DIR/bin" >> "$GITHUB_PATH"
 
           
-      - name: Cache Build Dependencies & Gradle
+      - name: Cache Build Dependencies & Gradle ✅
         uses: actions/cache@v4
         with:
           path: |
@@ -97,7 +97,7 @@ jobs:
           restore-keys: |
             deps-a52xq-v1-
 
-      - name: Build dependencies
+      - name: Build dependencies ⚙️
         env:
          GH_TOKEN: ${{ github.token }}
         run: |
@@ -128,20 +128,20 @@ jobs:
 
          ./scripts/build_dependencies.sh
 
-      - name: Restore cached firmwares archive
+      - name: Restore cached firmwares archive ✅
         id: cache-fw
         uses: actions/cache@v4
         with:
           path: fw-cache.tar.zst
           key: fw-a52xq-zst-v2
 
-      - name: Unpack cached firmwares
+      - name: Unpack cached firmwares ✅
         if: steps.cache-fw.outputs.cache-hit == 'true'
         run: |
           mkdir -p out
           tar --zstd -xf fw-cache.tar.zst -C out
 
-      - name: Download stock firmwares
+      - name: Download stock firmwares 📥
         if: steps.cache-fw.outputs.cache-hit != 'true'
         uses: nick-fields/retry@v4
         with:
@@ -150,24 +150,24 @@ jobs:
           retry_on: error
           command: ./scripts/download_fw.sh
 
-      - name: Extract stock firmwares
+      - name: Extract stock firmwares 🗜
         if: steps.cache-fw.outputs.cache-hit != 'true'
         run: |
           ./scripts/extract_fw.sh
           tar -I "zstd -3 -T0" -cf fw-cache.tar.zst -C out fw
 
-      - name: Save cache (Always)
+      - name: Save cache (Always) ✅
         if: always() && steps.cache-fw.outputs.cache-hit != 'true' && hashFiles('fw-cache.tar.zst') != ''
         uses: actions/cache/save@v4
         with:
           path: fw-cache.tar.zst
           key: fw-a52xq-zst-v2
           
-      - name: Skip incompatible HMA patch
+      - name: Skip incompatible HMA patch ✔️
         run: |
           rm -f unica/mods/hma/smali/system/framework/services.jar/0001-Introduce-HideAppListUtils.patch
 
-      - name: Fix knoxpatch AttestationUtils path
+      - name: Fix knoxpatch AttestationUtils path ✔️
         run: |
           python3 - <<'EOF'
           from pathlib import Path
@@ -197,11 +197,11 @@ jobs:
           print("Patched AttestationUtils.smali lookup")
           EOF
           
-      - name: Clean cache archive before Build ROM
+      - name: Clean cache archive before Build ROM 🧹
         run: rm -f fw-cache.tar.zst && df -h
 
 
-      - name: Ensure secilc for SELinux policy check
+      - name: Ensure secilc for SELinux policy check ✅
         run: |
           SECILC_BIN="$(find "$PWD" -maxdepth 5 -type f -name secilc -executable 2>/dev/null | head -n 1)"
           if [ -n "$SECILC_BIN" ] && "$SECILC_BIN" --version 2>/dev/null | grep -vq '^3\.[0-6]'; then
@@ -212,7 +212,7 @@ jobs:
           fi
           
           
-      - name: Build ROM ☕️
+      - name: Build ROM 🛠 ☕️
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -273,7 +273,7 @@ jobs:
           rm -rf /tmp/kusti_upstream
 
 
-      - name: Verifikasi kernel Daydream di dalam ZIP ROM
+      - name: Verifikasi kernel Daydream di dalam ZIP ROM ✅
         shell: bash
         run: |
           set -euo pipefail
@@ -328,7 +328,7 @@ jobs:
           python3 /opt/avb/avbtool.py info_image --image "$TMP_CHK/boot.img"
           rm -rf "$TMP_CHK"
                    
-      - name: Upload ROM to GitHub Release 🌟
+      - name: Upload ROM to GitHub Release 📤 🗂
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
