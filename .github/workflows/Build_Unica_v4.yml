@@ -258,13 +258,13 @@ jobs:
           sudo rm -rf /tmp/kusti_upstream
           git clone --depth=1 -b seventeen-s26u "https://${HOST}/${UP_ORG}/${UP_REPO}.git" /tmp/kusti_upstream
           cp -af /tmp/kusti_upstream/scripts/utils/* scripts/utils/
-          for p in apex_dm_relabel apexd_dm_runtime cgroups compat_sepolicy_mapping kernel_feature_check knox_kernel_compat no_native_zygote seccomp sepolicy_tighten tethering twrp_compat ueventd zygote_next_firstspawn zygote_next_fix zygote_next_kernel54; do
+          for p in apex_dm_relabel apexd_dm_runtime cgroups compat_sepolicy_mapping kernel_feature_check no_native_zygote seccomp sepolicy_tighten tethering twrp_compat ueventd zygote_next_firstspawn zygote_next_fix zygote_next_kernel54; do
 
-            if [ -d "/tmp/kusti_upstream/target/a52sxq/patches/$p" ]; then
+          if [ -d "/tmp/kusti_upstream/target/a52sxq/patches/$p" ]; then
               rm -rf "target/a52xq/patches/$p"
               cp -a "/tmp/kusti_upstream/target/a52sxq/patches/$p" "target/a52xq/patches/"
               find "target/a52xq/patches/$p" -type f -exec sed -i 's/a52sxq/a52xq/g' {} +
-            fi
+          fi
           done
           rm -rf /tmp/kusti_upstream
           ./scripts/make_rom.sh --build-rom-zip
