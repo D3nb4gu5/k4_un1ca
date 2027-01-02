@@ -336,7 +336,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          ROM_ZIP=$(find . -maxdepth 4 -name "*.zip" ! -name "*target_files*" ! -name "*deps*" 2>/dev/null | head -n 1)
+          ROM_ZIP=$(find out -maxdepth 2 -name "*.zip" ! -name "*target_files*" | head -n 1)
           test -f "$ROM_ZIP"
           BASENAME=$(basename "$ROM_ZIP")
           mkdir -p upload_parts
