@@ -62,6 +62,13 @@ LOG "- Repacking boot.img"
 
 EVAL "mkbootimg $MKBOOTIMG_ARGS -o \"$TMP_DIR/new-boot.img\""
 echo -n "SEANDROIDENFORCE" >> "$TMP_DIR/new-boot.img"
+LOG "- Repacking boot.img"
+
+EVAL "mkbootimg $MKBOOTIMG_ARGS -o \"$TMP_DIR/new-boot.img\""
+echo -n "SEANDROIDENFORCE" >> "$TMP_DIR/new-boot.img"
+EVAL "python3 /opt/avb/avbtool.py add_hash_footer --image \"$TMP_DIR/new-boot.img\" --partition_name boot --partition_size 100663296"
+EVAL "mv -f \"$TMP_DIR/new-boot.img\" \"$WORK_DIR/kernel/boot.img\""
+
 EVAL "mv -f \"$TMP_DIR/new-boot.img\" \"$WORK_DIR/kernel/boot.img\""
 
 EVAL "rm -rf \"$TMP_DIR\""
