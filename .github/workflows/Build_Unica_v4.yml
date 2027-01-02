@@ -258,8 +258,8 @@ jobs:
           sudo rm -rf /tmp/kusti_upstream
           git clone --depth=1 -b seventeen-s26u "https://${HOST}/${UP_ORG}/${UP_REPO}.git" /tmp/kusti_upstream
           for u in /tmp/kusti_upstream/scripts/utils/*.sh; do [ ! -f "scripts/utils/$(basename "$u")" ] && cp -af "$u" scripts/utils/; done
-          python3 -c 'import glob,re; b=open("scripts/utils/build_utils.sh").read(); out=""; [out:=out+m.group(0)+"\n" for f in glob.glob("/tmp/kusti_upstream/scripts/utils/*.sh") for m in re.finditer(r"(?:function\s+)?SEPOLICY_[A-Z0-9_]+\s*\(\)\s*\{.*?\n\}", open(f).read(), re.S) if m.group(0).split("(")[0].split()[-1] not in b]; open("scripts/utils/build_utils.sh","a").write("\n"+out)'
-
+          python3 -c 'import glob,re; b=open("scripts/utils/module_utils.sh").read(); out=""; [out:=out+m.group(0)+"\n" for f in glob.glob("/tmp/kusti_upstream/scripts/utils/*.sh") for m in re.finditer(r"(?:function\s+)?SEPOLICY_[A-Z0-9_]+\s*\(\)\s*\{.*?\n\}", open(f).read(), re.S) if m.group(0).split("(")[0].split()[-1] not in b]; open("scripts/utils/module_utils.sh","a").write("\n"+out)'
+          
           for d in /tmp/kusti_upstream/prebuilts/*; do [ "$(basename "$d")" != "kernel" ] && cp -af "$d" prebuilts/; done
           [ -d "prebuilts/samsung/a52sxq" ] && cp -af prebuilts/samsung/a52sxq prebuilts/samsung/a52xq
           for p in apex_dm_relabel apexd_dm_runtime cgroups compat_sepolicy_mapping kernel_feature_check no_native_zygote sepolicy_tighten tethering twrp_compat ueventd zygote_next_firstspawn zygote_next_fix zygote_next_kernel54; do
